@@ -8,7 +8,7 @@
   "author": "Prism Contributors",
   "scripts": {
     "build:renderer": "node build-renderer.mjs",
-    "build:electron": "electron-builder --publish never",
+    "build:electron": "node build-electron.mjs",
     "build": "npm run build:renderer && npm run build:electron",
     "dev": "electron ."
   },

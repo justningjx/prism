@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# hvigorw —— 委托给 hvigorw.mjs 执行。
+# DevEco Studio 生成的模板同样是一层 shell 包装，便于在 CI 与本地保持一致调用方式。
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec node "$DIR/hvigorw.mjs" "$@"

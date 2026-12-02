@@ -128,14 +128,20 @@ jobs:
           java-version: "17"
       - name: 设置 Gradle 缓存
         uses: gradle/actions/setup-gradle@v4
-      - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
-      - name: 接受 Android SDK 许可并安装组件
+      - name: 准备 Android SDK
         run: |
+          # GitHub 的 ubuntu runner 预装了 Android SDK 与 sdkmanager，
+          # 这里不引入额外 action（它在部分镜像上会因 sdkmanager 版本不符而失败），
+          # 直接用预装路径补齐许可与编译所需组件。
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          echo "sdkmanager: $SDKMANAGER"
+
           # 注意：yes 在 EOF 时会返回 141，必须屏蔽 errexit，否则整个 job 会被中断。
           set +e
-          yes | sdkmanager --licenses > /dev/null 2>&1
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /tmp/sdk.log 2>&1
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /tmp/sdk.log 2>&1
           tail -3 /tmp/sdk.log
           set -e
           ls "$ANDROID_HOME/platforms" || true
@@ -234,9 +240,11 @@ jobs:
       - name: 安装鸿蒙工程依赖
         working-directory: apps/harmony
         run: |
+          # 工程本身没有三方依赖，ohpm install 会去 ohpm 仓库找 @ohos/hvigor-ohos-plugin
+          # （该包只在华为 npm 源上），因此这里不做 ohpm 安装，只保证 hvigor 可用。
           export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
           ohpm config set registry https://ohpm.openharmony.cn/ohpm/ || true
-          ohpm install --all || echo "ohpm install 跳过（工程无三方依赖时无需执行）"
+          ohpm -v || true
       - name: 配置签名
         run: bash scripts/harmony-signing.sh
       - name: 构建 HAP
@@ -246,9 +254,8 @@ jobs:
           export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
           echo "HOS_SDK_HOME=$HOS_SDK_HOME"
           ls "$HOS_SDK_HOME" || true
-          # hvigorw 由 npm 安装的 @ohos/hvigor 提供
-          "$GITHUB_WORKSPACE/node_modules/.bin/hvigorw" assembleHap \
-            --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
+          # 工程自带 hvigorw 包装器，指向 npm 安装的 @ohos/hvigor
+          ./hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
         env:
           HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
       - name: 上传 HAP
