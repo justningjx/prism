@@ -128,12 +128,16 @@ jobs:
           java-version: "17"
       - name: 设置 Gradle 缓存
         uses: gradle/actions/setup-gradle@v4
-      - name: 安装 Android SDK
-        uses: android-actions/setup-android@v3
-      - name: 接受 Android SDK 许可
+      - name: 准备 Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
+          # GitHub runner 已预装 Android SDK，这里只补齐许可与所需组件。
+          # 注意：yes 在 EOF 时会返回 141，必须屏蔽 errexit，否则整个 job 会被中断。
+          set +e
+          yes | sdkmanager --licenses > /dev/null 2>&1
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /tmp/sdk.log 2>&1
+          tail -5 /tmp/sdk.log
+          set -e
+          ls "$ANDROID_HOME/platforms" || true
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 构建核心包
@@ -189,12 +193,21 @@ jobs:
         with:
           version: "6.1.1.280"
           cache: true
-      # setup-ohos 会把 runner 的 Node 降到 v18（其工具链依赖），
-      # 因此必须在它之后重新装回 Node 20，否则后续构建步骤会用错版本。
+      # setup-ohos 会把自带的 Node 放到 PATH 最前面（v18），
+      # 因此必须在它之后重新装回 Node 20，否则后续步骤会用错版本。
       - name: 恢复 Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: 配置 npm 镜像
+        run: |
+          npm config set registry https://repo.huaweicloud.com/repository/npm/
+          npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
+      - name: 安装 hvigor 构建工具
+        working-directory: apps/harmony
+        run: |
+          npm install --no-audit --no-fund --save-dev @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22
+          ls node_modules/.bin/ | head
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 构建核心包
@@ -211,7 +224,12 @@ jobs:
       - name: 构建 HAP
         working-directory: apps/harmony
         run: |
-          hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+          export HOS_SDK_HOME="${HOS_SDK_HOME:-$HOME/ohos-sdk/command-line-tools/sdk}"
+          export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
+          echo "HOS_SDK_HOME=$HOS_SDK_HOME"
+          ls "$HOS_SDK_HOME" || true
+          # hvigorw 由 npm 安装的 @ohos/hvigor 提供
+          ./node_modules/.bin/hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
         env:
           HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
       - name: 上传 HAP

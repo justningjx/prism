@@ -5,5 +5,9 @@
   "main": "",
   "author": "Prism Contributors",
   "license": "MIT",
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hvigor": "6.26.22",
+    "@ohos/hvigor-ohos-plugin": "6.26.22"
+  }
 }
