@@ -12,7 +12,9 @@
   "dependencies": {
     "@prism/core": "*",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/preferences": "^6.0.2"
   },
   "devDependencies": {
     "@types/react": "^19.0.2",

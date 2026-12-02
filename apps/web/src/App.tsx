@@ -9,7 +9,7 @@ import {
   type Message,
   type PrismSettings,
 } from "@prism/core";
-import { getHost } from "./host";
+import { resolveHost, type PrismHost } from "./host";
 import { loadSettings, saveSettings } from "./settings";
 import { MessageList } from "./components/MessageList";
 import { ModelPicker } from "./components/ModelPicker";
@@ -20,7 +20,7 @@ type View = "chat" | "swarm" | "settings";
 type InspectorTab = "models" | "settings";
 
 export function App() {
-  const host = useMemo(() => getHost(), []);
+  
   const [settings, setSettings] = useState<PrismSettings>(() => mergeSettings(undefined));
   const [view, setView] = useState<View>("chat");
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("models");
@@ -33,15 +33,17 @@ export function App() {
   const [error, setError] = useState<string | undefined>();
   const [swarmRunning, setSwarmRunning] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
+  const [host, setHost] = useState<PrismHost | null>(null);
 
   useEffect(() => {
-    loadSettings().then(setSettings);
+    void resolveHost().then(setHost);
+    void loadSettings().then(setSettings);
   }, []);
 
   const client = useMemo(
     () =>
       new ChatClient({
-        send: (req) => host.request(req),
+        send: (req) => host?.request(req) ?? Promise.reject(new Error("宿主尚未就绪")),
         getApiKey: (pid) => findCredential(settings, pid)?.apiKey,
         getBaseUrl: (pid) => findCredential(settings, pid)?.baseUrl,
       }),
@@ -111,7 +113,7 @@ export function App() {
   const testProvider = useCallback(
     async (pid: string, apiKey: string, baseUrl: string): Promise<string> => {
       const probe = new ChatClient({
-        send: (req) => host.request(req),
+        send: (req) => host?.request(req) ?? Promise.reject(new Error("宿主尚未就绪")),
         getApiKey: () => apiKey,
         getBaseUrl: () => baseUrl,
       });
@@ -185,7 +187,7 @@ export function App() {
           <div className="brand-mark" />
           <div className="brand-text">
             <h1>棱镜 Prism</h1>
-            <p>{host.platform} · v{host.version}</p>
+            <p>{host?.platform ?? "loading"} · v{host?.version ?? "—"}</p>
           </div>
         </div>
         <div className="sidebar-section">工作区</div>

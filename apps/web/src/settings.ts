@@ -1,5 +1,5 @@
 import { mergeSettings, type PrismSettings } from "@prism/core";
-import { getHost } from "./host";
+import { resolveHost } from "./host";
 
 /**
  * 设置存储。
@@ -13,7 +13,7 @@ let cached: PrismSettings | null = null;
 
 export async function loadSettings(): Promise<PrismSettings> {
   if (cached) return cached;
-  const host = getHost();
+  const host = await resolveHost();
   try {
     const raw = await host.loadSettings();
     cached = mergeSettings(raw as Partial<PrismSettings>);
@@ -25,7 +25,7 @@ export async function loadSettings(): Promise<PrismSettings> {
 
 export async function saveSettings(settings: PrismSettings): Promise<void> {
   cached = settings;
-  const host = getHost();
+  const host = await resolveHost();
   await host.saveSettings(settings as unknown as Record<string, unknown>);
 }
 

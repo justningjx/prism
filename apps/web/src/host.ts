@@ -79,7 +79,37 @@ export function createWebHost(): PrismHost {
   };
 }
 
-/** 取得当前宿主：优先用注入的实现，否则退回浏览器实现。 */
-export function getHost(): PrismHost {
-  return window.__PRISM_HOST__ ?? createWebHost();
+/**
+ * 取得当前宿主。
+ *
+ * 优先级：
+ *   1. 宿主主动注入（Electron 的 preload 会注入 window.__PRISM_HOST__）
+ *   2. 鸿蒙 ArkWeb 的 window.prismNative
+ *   3. Capacitor 原生容器
+ *   4. 纯浏览器
+ *
+ * 鸿蒙与 Capacitor 的适配放在各自的模块里，用动态 import 避免
+ * 在不支持的平台上加载原生依赖。
+ */
+export async function resolveHost(): Promise<PrismHost> {
+  if (window.__PRISM_HOST__) return window.__PRISM_HOST__;
+
+  // 鸿蒙 ArkWeb：原生注入的 prismNative
+  const { isHarmony, createHarmonyHost } = await import("./harmony-host");
+  if (isHarmony()) {
+    const host = createHarmonyHost();
+    window.__PRISM_HOST__ = host;
+    return host;
+  }
+
+  // Capacitor 原生容器
+  const { Capacitor } = await import("@capacitor/core");
+  if (Capacitor.isNativePlatform()) {
+    const { createMobileHost } = await import("./mobile-host");
+    const host = createMobileHost();
+    window.__PRISM_HOST__ = host;
+    return host;
+  }
+
+  return createWebHost();
 }
