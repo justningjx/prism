@@ -294,7 +294,8 @@ jobs:
           echo "-------------------"
 
           # 直接用 node 调用包装器：git 不保留可执行位，./hvigorw 会被拒绝执行。
-          node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace --debug 2>&1 | tail -120
+          # tee 保存完整日志，便于事后排查（不要用 tail 截断，错误信息常在末尾）。
+          node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace 2>&1 | tee /tmp/hvigor.log
       - name: 上传 HAP
         uses: actions/upload-artifact@v4
         with:

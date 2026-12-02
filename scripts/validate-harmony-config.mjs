@@ -124,7 +124,7 @@ const checks = [
   },
   {
     file: "entry/src/main/module.json5",
-    schema: null,
+    schema: null, // module.json5 没有独立 schema，用下面的结构检查代替
   },
 ];
 
@@ -148,7 +148,33 @@ for (const check of checks) {
   }
 
   if (!check.schema) {
-    console.log(`✓ ${check.file} 语法正确`);
+    // 没有官方 schema 的文件，用结构性检查代替。
+    // module.json5 的内容必须嵌在 module 字段里 —— 这是 hvigor 的硬性要求，
+    // 写错时 hvigor 只会报 "Unable to obtain the module information"，很难定位。
+    const issues = [];
+    if (check.file.endsWith("module.json5")) {
+      if (!data.module) {
+        issues.push("缺少 module 字段（hvigor 要求内容嵌在 module 下）");
+      } else {
+        if (!data.module.type) issues.push("module.type 未设置");
+        if (!data.module.name) issues.push("module.name 未设置");
+        if (!Array.isArray(data.module.abilities) || data.module.abilities.length === 0) {
+          issues.push("module.abilities 为空");
+        }
+      }
+    }
+    if (check.file.endsWith("app.json5")) {
+      if (!data.app?.bundleName) issues.push("app.bundleName 未设置");
+      if (!data.app?.versionName) issues.push("app.versionName 未设置");
+      if (!data.app?.minAPIVersion) issues.push("app.minAPIVersion 未设置");
+    }
+    if (issues.length === 0) {
+      console.log(`✓ ${check.file} 结构检查通过`);
+    } else {
+      console.log(`✗ ${check.file} 有 ${issues.length} 处问题:`);
+      for (const e of issues) console.log(`    - ${e}`);
+      totalErrors += issues.length;
+    }
     continue;
   }
 
