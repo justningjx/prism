@@ -5,6 +5,7 @@
   "description": "棱镜 Prism 桌面端 —— Windows / macOS 安装包",
   "license": "MIT",
   "main": "src/main.cjs",
+  "author": "Prism Contributors",
   "scripts": {
     "build:renderer": "vite build",
     "build:electron": "electron-builder --publish never",
@@ -13,8 +14,6 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
     "vite": "^6.0.5"
   },
   "build": {

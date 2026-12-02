@@ -24,6 +24,8 @@
   },
   "devDependencies": {
     "@rollup/wasm-node": "^4.69.2",
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8",
     "isomorphic-git": "^1.44.20"
   }
 }

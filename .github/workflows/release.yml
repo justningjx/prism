@@ -65,7 +65,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: 构建桌面端
-        run: npm --workspace prism-desktop run build:electron
+        run: npm --workspace prism-desktop run build
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 上传 Windows 产物
@@ -97,7 +97,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: 构建桌面端
-        run: npm --workspace prism-desktop run build:electron
+        run: npm --workspace prism-desktop run build
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -130,6 +130,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: 安装 Android SDK
         uses: android-actions/setup-android@v3
+      - name: 接受 Android SDK 许可
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 构建核心包
@@ -176,9 +180,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -188,6 +189,12 @@ jobs:
         with:
           version: "6.1.1.280"
           cache: true
+      # setup-ohos 会把 runner 的 Node 降到 v18（其工具链依赖），
+      # 因此必须在它之后重新装回 Node 20，否则后续构建步骤会用错版本。
+      - name: 恢复 Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 构建核心包

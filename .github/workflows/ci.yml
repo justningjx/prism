@@ -25,12 +25,12 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
       - name: 类型检查
         run: npm run typecheck
       - name: 单元测试
         run: npm test
-      - name: 构建核心包
-        run: npm --workspace @prism/core run build
       - name: 构建 Web
         run: npm --workspace @prism/web run build
       - name: 校验 provider 注册表是最新的
