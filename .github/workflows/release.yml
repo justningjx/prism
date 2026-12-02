@@ -208,7 +208,10 @@ jobs:
       - name: 安装鸿蒙命令行工具
         uses: ErBWs/setup-ohos@v2
         with:
-          version: "6.1.1.280"
+          # 26.0.0.821 提供 HarmonyOS SDK 26.0.1 —— 这正是 @ohos/hvigor 6.26.22
+          # 通过 HosVersionMapper 期望的版本（getFullBaseApi().getValue()）。
+          # 版本不匹配时 hvigor 会报 "Cannot find the corresponding SDK version"。
+          version: "26.0.0.821"
           cache: true
       # setup-ohos 会把自带的 Node 放到 PATH 最前面（v18），
       # 因此必须在它之后重新装回 Node 20，否则后续步骤会用错版本。

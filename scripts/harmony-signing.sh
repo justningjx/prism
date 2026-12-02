@@ -42,16 +42,20 @@ fi
 
 # SDK 的 version 字段形如 '6.1.1.125'（四段，第四段是 build 号），
 # 而 compatibleSdkVersion 需要的格式随 API 号变化：
-#   API 10~25 → '5.0.0(12)'  这种「版本(API)」形式
-#   API 26+   → '26.0.0'    这种纯版本号形式
+#   API 10~25 → '5.0.0(12)'      这种「版本(API)」形式
+#   API 26+   → '26.0.1(26.0.1)' 这种带全版本号的形式
 # API 号优先取 sdk-pkg.json 的 apiVersion；取不到时从 version 的括号里解析。
 if [ -z "$SDK_API" ] && [ -n "$SDK_VERSION" ]; then
   SDK_API=$(echo "$SDK_VERSION" | sed -n 's/.*(\([0-9]*\)).*/\1/p')
 fi
 
 # 没读到 SDK 时退回一个较新的通用值
-SDK_VERSION="${SDK_VERSION:-5.0.1(12)}"
-SDK_API="${SDK_API:-12}"
+SDK_VERSION="${SDK_VERSION:-26.0.1(26.0.1)}"
+SDK_API="${SDK_API:-26.0.1}"
+
+# apiVersion 可能是字符串（"24"），统一转成整数以便比较
+SDK_API_NUM=$(echo "$SDK_API" | tr -cd '0-9')
+[ -z "$SDK_API_NUM" ] && SDK_API_NUM=26
 
 # 去掉 build 号，只保留前三段：'6.1.1.125' → '6.1.1'
 SDK_BASE=$(echo "$SDK_VERSION" | sed -E 's/\.[0-9]+$//' | sed -E 's/\(.*\)$//')
@@ -59,13 +63,25 @@ if [ -z "$SDK_BASE" ]; then
   SDK_BASE="$SDK_VERSION"
 fi
 
-if [ "$SDK_API" -ge 26 ] 2>/dev/null; then
-  COMPATIBLE_SDK_VERSION="$SDK_BASE"
+# API 26+ 时括号里放全版本号（如 26.0.1），API 10~25 时放纯 API 号
+if [ "$SDK_API_NUM" -ge 26 ] 2>/dev/null; then
+  COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_BASE)"
 else
-  COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_API)"
+  COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_API_NUM)"
 fi
 
-echo "SDK 版本：$SDK_VERSION（API $SDK_API）→ compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
+echo "SDK 版本：$SDK_VERSION（API $SDK_API_NUM）→ compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
+
+# ---------- 0.5 写 local.properties ----------
+# hvigor 除了读环境变量，也会读工程根的 local.properties 里的
+# sdk.dir / hwsdk.dir 来定位 SDK。两个都写上，兼容不同版本的探测逻辑。
+if [ -n "$SDK_ROOT" ]; then
+  cat > "$HARMONY_DIR/local.properties" <<EOF
+sdk.dir=$SDK_ROOT
+hwsdk.dir=$SDK_ROOT
+EOF
+  echo "已写入 local.properties（sdk.dir=$SDK_ROOT）"
+fi
 
 # ---------- 1. 选择签名材料来源 ----------
 if [ -n "${SIGN_P12:-}" ] && [ -n "${SIGN_CER:-}" ] && [ -n "${SIGN_P7B:-}" ]; then
@@ -206,8 +222,8 @@ cat > "$HARMONY_DIR/AppScope/app.json5" <<EOF
     "versionName": "0.1.0",
     "icon": "\$media:app_icon",
     "label": "\$string:app_name",
-    "minAPIVersion": $SDK_API,
-    "targetAPIVersion": $SDK_API
+    "minAPIVersion": $SDK_API_NUM,
+    "targetAPIVersion": $SDK_API_NUM
   }
 }
 EOF

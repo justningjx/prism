@@ -43,6 +43,22 @@ jobs:
           fi
           echo "provider 注册表是最新的"
 
+  validate-harmony:
+    name: 鸿蒙工程配置校验
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 用官方 schema 校验鸿蒙配置
+        # hvigor 的 schema 校验失败时只说 "Schema validate failed"，
+        # 这里提前用同一份 schema 在本地校验，问题能直接定位到字段。
+        run: node scripts/validate-harmony-config.mjs
+
   build-desktop-check:
     name: 桌面端构建校验 (Linux)
     runs-on: ubuntu-latest
