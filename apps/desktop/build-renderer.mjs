@@ -11,6 +11,8 @@ import { dirname, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webConfig = resolve(here, "../web/vite.config.ts");
+// 目标输出目录：apps/desktop/renderer（与 electron-builder 的 files 规则对应）
+const outDir = resolve(here, "renderer");
 
 const result = spawnSync(
   process.execPath,
@@ -19,7 +21,7 @@ const result = spawnSync(
     stdio: "inherit",
     env: {
       ...process.env,
-      PRISM_OUT_DIR: resolve(here, "../renderer"),
+      PRISM_OUT_DIR: outDir,
     },
   },
 );

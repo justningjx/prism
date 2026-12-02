@@ -128,16 +128,25 @@ jobs:
           java-version: "17"
       - name: 设置 Gradle 缓存
         uses: gradle/actions/setup-gradle@v4
-      - name: 准备 Android SDK
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+      - name: 接受 Android SDK 许可并安装组件
         run: |
-          # GitHub runner 已预装 Android SDK，这里只补齐许可与所需组件。
           # 注意：yes 在 EOF 时会返回 141，必须屏蔽 errexit，否则整个 job 会被中断。
           set +e
           yes | sdkmanager --licenses > /dev/null 2>&1
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /tmp/sdk.log 2>&1
-          tail -5 /tmp/sdk.log
+          tail -3 /tmp/sdk.log
           set -e
           ls "$ANDROID_HOME/platforms" || true
+      - name: 生成 Gradle Wrapper
+        working-directory: apps/mobile/android
+        run: |
+          # 仓库里只保留 wrapper 的 properties，jar 与脚本由 CI 生成，
+          # 避免把二进制文件塞进 git。
+          gradle wrapper --gradle-version 8.7 --no-daemon
+          chmod +x gradlew
+          ls -la gradle/wrapper/ gradlew
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 构建核心包
@@ -203,13 +212,16 @@ jobs:
         run: |
           npm config set registry https://repo.huaweicloud.com/repository/npm/
           npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
-      - name: 安装 hvigor 构建工具
-        working-directory: apps/harmony
-        run: |
-          npm install --no-audit --no-fund --save-dev @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22
-          ls node_modules/.bin/ | head
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 安装 hvigor 构建工具
+        # 装在仓库根：npm workspaces 会把子目录的 node_modules 提升到根，
+        # 在 apps/harmony 下直接 npm install 反而不会生成 .bin。
+        # 必须在 npm ci 之后执行，否则 ci 会把 node_modules 清空。
+        run: |
+          npm install --no-audit --no-fund --no-save \
+            @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22
+          ls node_modules/.bin/ | grep -i hvigor || true
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -219,6 +231,12 @@ jobs:
           path: apps/web/dist
       - name: 同步 Web 产物到 rawfile
         run: bash scripts/prepare-harmony.sh
+      - name: 安装鸿蒙工程依赖
+        working-directory: apps/harmony
+        run: |
+          export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
+          ohpm config set registry https://ohpm.openharmony.cn/ohpm/ || true
+          ohpm install --all || echo "ohpm install 跳过（工程无三方依赖时无需执行）"
       - name: 配置签名
         run: bash scripts/harmony-signing.sh
       - name: 构建 HAP
@@ -229,7 +247,8 @@ jobs:
           echo "HOS_SDK_HOME=$HOS_SDK_HOME"
           ls "$HOS_SDK_HOME" || true
           # hvigorw 由 npm 安装的 @ohos/hvigor 提供
-          ./node_modules/.bin/hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
+          "$GITHUB_WORKSPACE/node_modules/.bin/hvigorw" assembleHap \
+            --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
         env:
           HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
       - name: 上传 HAP
