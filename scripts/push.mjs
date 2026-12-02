@@ -33,23 +33,37 @@ const HEADERS = {
   "User-Agent": "prism-push",
 };
 
-async function api(pathname, method = "GET", body) {
-  const res = await fetch(`${API}${pathname}`, {
-    method,
-    headers: { ...HEADERS, ...(body ? { "content-type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  let json = null;
+/** 带重试的 API 调用：GitHub 偶尔会瞬断，尤其是并发上传 blob 时。 */
+async function api(pathname, method = "GET", body, attempt = 1) {
+  const maxAttempts = 5;
   try {
-    json = text ? JSON.parse(text) : null;
-  } catch {
-    json = { raw: text };
+    const res = await fetch(`${API}${pathname}`, {
+      method,
+      headers: { ...HEADERS, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = { raw: text };
+    }
+    if (!res.ok) {
+      throw new Error(`${method} ${pathname} → ${res.status}: ${JSON.stringify(json).slice(0, 400)}`);
+    }
+    return json;
+  } catch (err) {
+    // 4xx（除 429）是请求本身的问题，重试没有意义
+    const status = Number(String(err.message).match(/→ (\d{3})/)?.[1] ?? 0);
+    if (attempt >= maxAttempts || (status >= 400 && status < 500 && status !== 429)) {
+      throw err;
+    }
+    const wait = 800 * attempt + Math.floor(Math.random() * 600);
+    console.warn(`  ! 第 ${attempt} 次失败（${String(err.message).slice(0, 120)}），${wait}ms 后重试`);
+    await new Promise((r) => setTimeout(r, wait));
+    return api(pathname, method, body, attempt + 1);
   }
-  if (!res.ok) {
-    throw new Error(`${method} ${pathname} → ${res.status}: ${JSON.stringify(json).slice(0, 400)}`);
-  }
-  return json;
 }
 
 const IGNORED_DIRS = new Set([
@@ -85,17 +99,16 @@ async function main() {
   const files = await collect();
   console.log(`→ ${files.length} 个文件待上传`);
 
-  // 1. 创建 blob（并行，批量 20）
+  // 1. 创建 blob（分批上传，批间串行以降低瞬断概率）
   const blobs = new Map();
-  const BATCH = 20;
+  const BATCH = 8;
   for (let i = 0; i < files.length; i += BATCH) {
     const batch = files.slice(i, i + BATCH);
     const results = await Promise.all(
       batch.map(async (rel) => {
         const buf = await fs.promises.readFile(path.join(ROOT, rel));
-        const isText = !/\.(png|jpg|jpeg|gif|ico|jar|zip|woff2?)$/i.test(rel);
         const blob = await api("/git/blobs", "POST", {
-          content: isText ? buf.toString("base64") : buf.toString("base64"),
+          content: buf.toString("base64"),
           encoding: "base64",
         });
         return [rel, blob.sha];

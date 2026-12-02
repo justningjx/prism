@@ -167,7 +167,9 @@ jobs:
       - name: 同步 Web 产物到 assets
         run: bash scripts/prepare-android.sh
       - name: 生成签名密钥库
+        working-directory: apps/mobile/android/app
         run: |
+          # keystore 必须放在 app 模块目录下：Gradle 的 file() 从模块目录解析路径。
           keytool -genkeypair -v \
             -keystore prism-release.jks \
             -alias prism \

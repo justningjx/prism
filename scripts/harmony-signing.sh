@@ -40,10 +40,27 @@ with open('$SDK_ROOT/default/sdk-pkg.json') as fh:
 " 2>/dev/null || true)
 fi
 
-# SDK 的 version 字段形如 '6.1.1.125'（四段，第四段是 build 号），
+# SDK 的 version 字段形如 '26.0.0.105'（四段，第四段是 build 号），
 # 而 compatibleSdkVersion 需要的格式随 API 号变化：
 #   API 10~25 → '5.0.0(12)'      这种「版本(API)」形式
 #   API 26+   → '26.0.1(26.0.1)' 这种带全版本号的形式
+#
+# 关键点：hvigor 解析兼容版本号时，括号里的内容才是它真正拿去比对的
+# fullVersion：
+#     fullVersion = value.split("(")[1].split(")")[0]
+# 而它比对的基准是编译进 hvigor 里的 HosVersionMapper 期望值，
+# 不一致就报 "Cannot find the corresponding SDK version"。
+# 所以这里直接向 hvigor 询问它期望的版本，保证永远对齐。
+EXPECTED_VERSION=""
+if [ -d "$PRISM_ROOT/node_modules/@ohos/hvigor-ohos-plugin" ]; then
+  EXPECTED_VERSION=$(cd "$PRISM_ROOT" && node -e "
+    try {
+      const m = require('@ohos/hvigor-ohos-plugin/node_modules/@ohos/hos-sdkmanager-common');
+      process.stdout.write(String(m.HosVersionMapper.INSTANCE.getLatestSupportVersion().getFullBaseApi().getValue()));
+    } catch (e) { process.stdout.write(''); }
+  " 2>/dev/null || true)
+fi
+
 # API 号优先取 sdk-pkg.json 的 apiVersion；取不到时从 version 的括号里解析。
 if [ -z "$SDK_API" ] && [ -n "$SDK_VERSION" ]; then
   SDK_API=$(echo "$SDK_VERSION" | sed -n 's/.*(\([0-9]*\)).*/\1/p')
@@ -57,20 +74,24 @@ SDK_API="${SDK_API:-26.0.1}"
 SDK_API_NUM=$(echo "$SDK_API" | tr -cd '0-9')
 [ -z "$SDK_API_NUM" ] && SDK_API_NUM=26
 
-# 去掉 build 号，只保留前三段：'6.1.1.125' → '6.1.1'
+# 去掉 build 号，只保留前三段：'26.0.0.105' → '26.0.0'
 SDK_BASE=$(echo "$SDK_VERSION" | sed -E 's/\.[0-9]+$//' | sed -E 's/\(.*\)$//')
 if [ -z "$SDK_BASE" ]; then
   SDK_BASE="$SDK_VERSION"
 fi
 
-# API 26+ 时括号里放全版本号（如 26.0.1），API 10~25 时放纯 API 号
-if [ "$SDK_API_NUM" -ge 26 ] 2>/dev/null; then
+# API 26+ 时括号里放全版本号（如 26.0.1），API 10~25 时放纯 API 号。
+# 若 hvigor 明确给出了期望值，就以它为准。
+if [ -n "$EXPECTED_VERSION" ]; then
+  COMPATIBLE_SDK_VERSION="$SDK_BASE($EXPECTED_VERSION)"
+elif [ "$SDK_API_NUM" -ge 26 ] 2>/dev/null; then
   COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_BASE)"
 else
   COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_API_NUM)"
 fi
 
-echo "SDK 版本：$SDK_VERSION（API $SDK_API_NUM）→ compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
+echo "SDK 版本：$SDK_VERSION（API $SDK_API_NUM）"
+echo "hvigor 期望版本：${EXPECTED_VERSION:-（未探测到）} → compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
 
 # ---------- 0.5 写 local.properties ----------
 # hvigor 除了读环境变量，也会读工程根的 local.properties 里的
