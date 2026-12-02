@@ -1,0 +1,88 @@
+{
+  "name": "prism-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "棱镜 Prism 桌面端 —— Windows / macOS 安装包",
+  "license": "MIT",
+  "main": "src/main.cjs",
+  "scripts": {
+    "build:renderer": "vite build",
+    "build:electron": "electron-builder --publish never",
+    "build": "npm run build:renderer && npm run build:electron",
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "vite": "^6.0.5"
+  },
+  "build": {
+    "appId": "fun.prism.desktop",
+    "productName": "Prism",
+    "copyright": "Copyright © 2026 Prism Contributors",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "src/main.cjs"
+    },
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Prism-${version}-Windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "棱镜 Prism",
+      "installerLanguages": ["zh_CN", "en_US"],
+      "language": "2052"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "artifactName": "Prism-${version}-macOS-${arch}.${ext}",
+      "darkModeSupport": true
+    },
+    "dmg": {
+      "title": "棱镜 Prism ${version}",
+      "contents": [
+        { "x": 130, "y": 220 },
+        { "x": 410, "y": 220, "type": "link", "path": "/Applications" }
+      ]
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility",
+      "artifactName": "Prism-${version}-Linux-${arch}.${ext}"
+    }
+  }
+}

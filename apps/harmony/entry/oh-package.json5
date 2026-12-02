@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "0.1.0",
+  "description": "棱镜 Prism 鸿蒙入口模块",
+  "main": "",
+  "author": "Prism Contributors",
+  "license": "MIT",
+  "dependencies": {}
+}

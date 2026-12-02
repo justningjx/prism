@@ -1,0 +1,29 @@
+{
+  "name": "prism",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prism — 一个连接全球万象模型的 AI 工作台。Windows / macOS / Android / HarmonyOS 全端客户端。",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/desktop",
+    "apps/mobile"
+  ],
+  "scripts": {
+    "build:core": "npm --workspace @prism/core run build",
+    "build:web": "npm --workspace @prism/web run build",
+    "build": "npm run build:core && npm run build:web",
+    "typecheck": "npm --workspace @prism/core run typecheck && npm --workspace @prism/web run typecheck",
+    "test": "npm --workspace @prism/core run test",
+    "lint": "npm --workspace @prism/core run lint"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@rollup/wasm-node": "^4.69.2",
+    "isomorphic-git": "^1.44.20"
+  }
+}

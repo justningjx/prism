@@ -1,0 +1,253 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的 tag（如 v0.1.0）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  # ---------- 公共步骤：构建 Web 产物 ----------
+  build-web:
+    name: 构建 Web 产物
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 构建 Web
+        run: npm --workspace @prism/web run build
+      - name: 上传 Web 产物
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
+
+  # ---------- Windows ----------
+  build-windows:
+    name: Windows 安装包
+    needs: build-web
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 构建桌面端
+        run: npm --workspace prism-desktop run build:electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: 上传 Windows 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-windows
+          path: apps/desktop/release/*.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  # ---------- macOS ----------
+  build-macos:
+    name: macOS 安装包
+    needs: build-web
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 构建桌面端
+        run: npm --workspace prism-desktop run build:electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 上传 macOS 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-macos
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+          retention-days: 7
+          if-no-files-found: error
+
+  # ---------- Android ----------
+  build-android:
+    name: Android APK
+    needs: build-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 设置 Gradle 缓存
+        uses: gradle/actions/setup-gradle@v4
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 同步 Web 产物到 assets
+        run: bash scripts/prepare-android.sh
+      - name: 生成签名密钥库
+        run: |
+          keytool -genkeypair -v \
+            -keystore prism-release.jks \
+            -alias prism \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass prism2026 -keypass prism2026 \
+            -dname "CN=Prism, OU=Prism, O=Prism, L=Shenzhen, S=Guangdong, C=CN"
+      - name: 构建 APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -PSTORE_FILE=prism-release.jks \
+            -PSTORE_PASSWORD=prism2026 \
+            -PKEY_ALIAS=prism \
+            -PKEY_PASSWORD=prism2026 \
+            --no-daemon
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-android
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  # ---------- HarmonyOS ----------
+  build-harmony:
+    name: HarmonyOS HAP
+    needs: build-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: 安装鸿蒙命令行工具
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: "6.1.1.280"
+          cache: true
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 同步 Web 产物到 rawfile
+        run: bash scripts/prepare-harmony.sh
+      - name: 配置签名
+        run: bash scripts/harmony-signing.sh
+      - name: 构建 HAP
+        working-directory: apps/harmony
+        run: |
+          hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+        env:
+          HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+      - name: 上传 HAP
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-harmony
+          path: apps/harmony/entry/build/default/outputs/default/*.hap
+          retention-days: 7
+          if-no-files-found: error
+
+  # ---------- 汇总发布 ----------
+  publish:
+    name: 发布到 Releases
+    needs:
+      - build-windows
+      - build-macos
+      - build-android
+      - build-harmony
+    runs-on: ubuntu-latest
+    if: always() && !cancelled()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: 下载全部产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: 整理产物
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.apk" -o -name "*.hap" \) \
+            -exec cp {} release-assets/ \;
+          ls -la release-assets/
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: 棱镜 Prism ${{ github.event.inputs.tag || github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: release-assets/*
+          draft: false
+          prerelease: false

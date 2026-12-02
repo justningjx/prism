@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "app_name", "value": "棱镜 Prism" },
+    { "name": "module_desc", "value": "棱镜 Prism 鸿蒙客户端" },
+    { "name": "EntryAbility_desc", "value": "棱镜 Prism 主页面" }
+  ]
+}

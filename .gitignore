@@ -1,0 +1,38 @@
+node_modules/
+dist/
+out/
+build/
+release/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
+*.log
+
+# Electron
+apps/desktop/release/
+apps/desktop/dist-electron/
+
+# Mobile
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/android/app/release/
+apps/mobile/dist/
+
+# HarmonyOS
+apps/harmony/**/build/
+apps/harmony/**/.hvigor/
+apps/harmony/oh_modules/
+apps/harmony/.hvigor/
+apps/harmony/local.properties
+apps/harmony/.idea/
+apps/harmony/entry/build/
+
+# Website
+website/dist/
+website/.vitepress/dist/
+website/.vitepress/cache/
+scripts/.models.dev.cache.json

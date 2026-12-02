@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  check:
+    name: 类型检查与测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 类型检查
+        run: npm run typecheck
+      - name: 单元测试
+        run: npm test
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 构建 Web
+        run: npm --workspace @prism/web run build
+      - name: 校验 provider 注册表是最新的
+        run: |
+          python3 scripts/generate-providers.py
+          if ! git diff --quiet -- packages/core/src/data/providers.generated.ts; then
+            echo "::error::provider 注册表已过期，请运行 python3 scripts/generate-providers.py 并提交"
+            git diff --stat -- packages/core/src/data/providers.generated.ts
+            exit 1
+          fi
+          echo "provider 注册表是最新的"
+
+  build-desktop-check:
+    name: 桌面端构建校验 (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 构建 Web
+        run: npm --workspace @prism/web run build
+      - name: 构建 Electron 产物
+        run: |
+          npm --workspace prism-desktop run build:renderer
+          npx electron-builder --linux --dir --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

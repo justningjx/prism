@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">棱镜 Prism</string>
+    <string name="title_activity_main">棱镜 Prism</string>
+    <string name="package_name">fun.prism.app</string>
+    <string name="custom_url_scheme">fun.prism.app</string>
+</resources>
