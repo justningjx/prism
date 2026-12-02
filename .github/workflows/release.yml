@@ -145,16 +145,18 @@ jobs:
           tail -3 /tmp/sdk.log
           set -e
           ls "$ANDROID_HOME/platforms" || true
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 生成 Gradle Wrapper
         working-directory: apps/mobile/android
         run: |
           # 仓库里只保留 wrapper 的 properties，jar 与脚本由 CI 生成，
           # 避免把二进制文件塞进 git。
+          # 必须在 npm ci 之后：Gradle 在配置阶段会解析 settings.gradle，
+          # 那时 @capacitor/android 必须已经安装到位。
           gradle wrapper --gradle-version 8.7 --no-daemon
           chmod +x gradlew
           ls -la gradle/wrapper/ gradlew
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -254,8 +256,8 @@ jobs:
           export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
           echo "HOS_SDK_HOME=$HOS_SDK_HOME"
           ls "$HOS_SDK_HOME" || true
-          # 工程自带 hvigorw 包装器，指向 npm 安装的 @ohos/hvigor
-          ./hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
+          # 直接用 node 调用包装器：git 不保留可执行位，./hvigorw 会被拒绝执行。
+          node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
         env:
           HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
       - name: 上传 HAP
