@@ -1,21 +1,11 @@
 package fun.prism.app;
 
 import android.app.Application;
-import com.getcapacitor.Config;
-import com.getcapacitor.Plugin;
 
-public class MainApplication extends Application {
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-
-        // 让 Capacitor 加载 android/app/src/main/assets/public 下的 Web 资源
-        Config config = new Config(this);
-        config.setServerBasePath("public");
-        config.setAllowNavigation("fun.prism.app");
-
-        // 注册需要的插件
-        registerPlugin(com.getcapacitor.plugin.CapacitorHttp.class);
-    }
-}
+/**
+ * 棱镜 Prism 的 Android Application。
+ *
+ * CapacitorHttp 是内置插件，默认已注册到 Bridge，无需手动注册；
+ * 界面的加载路径由 capacitor.config.ts 的 webDir（dist → assets/public）决定。
+ */
+public class MainApplication extends Application {}

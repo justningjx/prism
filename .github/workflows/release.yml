@@ -260,7 +260,15 @@ jobs:
           export OHOS_NDK_HOME="$SDK_ROOT/default/openharmony"
           export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
           echo "DEVECO_SDK_HOME=$DEVECO_SDK_HOME"
-          ls "$DEVECO_SDK_HOME/default" | head
+
+          # 诊断：把 SDK 的实际布局打出来，便于排查版本探测失败
+          echo "---- SDK 布局 ----"
+          ls "$SDK_ROOT" || true
+          ls "$SDK_ROOT/default" || true
+          ls "$SDK_ROOT/default/openharmony" 2>/dev/null | head -12 || true
+          cat "$SDK_ROOT/default/sdk-pkg.json" 2>/dev/null || true
+          echo "-------------------"
+
           # 直接用 node 调用包装器：git 不保留可执行位，./hvigorw 会被拒绝执行。
           node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
       - name: 上传 HAP

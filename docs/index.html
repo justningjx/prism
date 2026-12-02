@@ -175,9 +175,8 @@
   <section class="download" id="download">
     <p class="kicker">下载</p>
     <h2>四端安装包，都在 Releases</h2>
-    <p class="sub">所有安装包由 GitHub Actions 自动构建，版本号与仓库一致。</p>
-
-    <div class="dl-grid">
+    <p class="sub">当前版本 <strong data-version>0.1.0</strong> · <a href="https://github.com/justningjx/prism/releases" target="_blank" rel="noopener">查看全部版本 →</a></p>
+        <div class="dl-grid">
       <a class="dl" id="dl-windows" href="https://github.com/justningjx/prism/releases" target="_blank" rel="noopener">
         <div class="dl-icon">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 3v8.5h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.2v-7.3Z"/></svg>
@@ -231,6 +230,42 @@
       macOS 未做公证，首次打开若提示「无法验证开发者」，
       请在「系统设置 → 隐私与安全性」中点「仍要打开」。
     </p>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="faq">
+    <p class="kicker">常见问题</p>
+    <h2>关于安装与使用</h2>
+
+    <details>
+      <summary>macOS 提示「无法验证开发者」怎么办？</summary>
+      <p>棱镜没有做苹果公证（需要付费的开发者账号）。打开「系统设置 → 隐私与安全性」，会看到一条关于 Prism 的提示，点「仍要打开」即可。之后右键点图标选「打开」也行。</p>
+    </details>
+
+    <details>
+      <summary>HarmonyOS 的 HAP 怎么安装？</summary>
+      <p>用 <code>hdc</code> 连上设备后执行 <code>hdc install Prism-0.1.0-HarmonyOS.hap</code>；或者把文件传到设备，在开发者选项里开启「安装未知应用」后手动安装。</p>
+    </details>
+
+    <details>
+      <summary>Android 安装包需要什么权限？</summary>
+      <p>只有联网权限。棱镜把 API Key 存在应用偏好存储里，不收集任何数据，也不上报统计。</p>
+    </details>
+
+    <details>
+      <summary>我的 API Key 会被上传吗？</summary>
+      <p>不会。棱镜没有账号系统，没有中转服务器。桌面端用系统钥匙串加密后写入 <code>~/.prism/settings.json</code>；移动端写入平台偏好存储。请求直接从你的设备发往你选择的模型厂商。</p>
+    </details>
+
+    <details>
+      <summary>支持哪些模型？</summary>
+      <p>内置 48 家厂商、1700+ 个模型，覆盖 OpenAI、Claude、Gemini、DeepSeek、智谱 GLM、Kimi、通义千问、豆包、MiniMax 等国内外主流厂商，也支持 Ollama、LM Studio 等本地推理。列表会随社区模型数据库自动更新。</p>
+    </details>
+
+    <details>
+      <summary>能用本地模型吗？</summary>
+      <p>能。设置里选择「本地」分类，填上 Ollama（默认 127.0.0.1:11434）或 LM Studio（默认 127.0.0.1:1234）的地址即可。</p>
+    </details>
   </section>
 
   <!-- ================= 快速开始 ================= -->
