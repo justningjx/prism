@@ -188,6 +188,15 @@ jobs:
             --no-daemon
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: 重命名 APK
+        run: |
+          # Gradle 产出的文件名是 app-release.apk，统一改成与其它平台一致的命名。
+          cd apps/mobile/android/app/build/outputs/apk/release
+          for f in app-release*.apk; do
+            [ -e "$f" ] || continue
+            mv "$f" "Prism-${GITHUB_REF_NAME#v}-Android.apk"
+          done
+          ls -la
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
@@ -231,9 +240,19 @@ jobs:
         # 装在仓库根：npm workspaces 会把子目录的 node_modules 提升到根，
         # 在 apps/harmony 下直接 npm install 反而不会生成 .bin。
         # 必须在 npm ci 之后执行，否则 ci 会把 node_modules 清空。
+        # 版本从 apps/harmony/oh-package.json5 读取，避免两处版本不一致：
+        # hvigor 与 SDK 的版本必须匹配，否则构建会报
+        # "Cannot find the corresponding SDK version"。
         run: |
+          HVIGOR_VER=$(python3 -c "
+          import json, re
+          text = open('apps/harmony/oh-package.json5').read()
+          m = re.search(r'\"@ohos/hvigor\":\s*\"([^\"]+)\"', text)
+          print(m.group(1) if m else '')
+          ")
+          echo "使用 hvigor 版本：$HVIGOR_VER"
           npm install --no-audit --no-fund --no-save \
-            @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22
+            "@ohos/hvigor@$HVIGOR_VER" "@ohos/hvigor-ohos-plugin@$HVIGOR_VER"
           ls node_modules/.bin/ | grep -i hvigor || true
       - name: 构建核心包
         run: npm --workspace @prism/core run build
