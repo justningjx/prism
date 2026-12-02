@@ -26,10 +26,11 @@ else
 
   # ---------- 2. 生成 p12 密钥库 ----------
   if [ ! -f "$SIGN_DIR/prism.p12" ]; then
+    # 注意：-keyalg EC 不能与 -keysize 同时指定，groupname 已隐含曲线长度。
     keytool -genkeypair -v \
       -keystore "$SIGN_DIR/prism.p12" \
       -alias prism \
-      -keyalg EC -groupname secp256r1 -keysize 256 \
+      -keyalg EC -groupname secp256r1 \
       -validity 10000 \
       -storetype PKCS12 \
       -storepass prism2026 -keypass prism2026 \

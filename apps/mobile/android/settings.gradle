@@ -1,3 +1,9 @@
+// Capacitor 的 Android 库以 Gradle 子模块的方式引入。
+//
+// 注意路径：npm workspaces 会把 @capacitor/android 提升到仓库根的 node_modules，
+// 而本工程位于 apps/mobile/android，因此要往上三级。
 include ':app'
 include ':capacitor-android'
-project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')
+project(':capacitor-android').projectDir = new File(
+    '../../../node_modules/@capacitor/android/capacitor'
+)

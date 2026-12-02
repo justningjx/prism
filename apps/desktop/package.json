@@ -6,6 +6,14 @@
   "license": "MIT",
   "main": "src/main.cjs",
   "author": "Prism Contributors",
+  "homepage": "https://github.com/justningjx/prism",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/justningjx/prism.git"
+  },
+  "bugs": {
+    "url": "https://github.com/justningjx/prism/issues"
+  },
   "scripts": {
     "build:renderer": "node build-renderer.mjs",
     "build:electron": "node build-electron.mjs",
@@ -33,6 +41,12 @@
       "main": "src/main.cjs"
     },
     "asar": true,
+    "publish": {
+      "provider": "github",
+      "owner": "justningjx",
+      "repo": "prism"
+    },
+    "detectUpdateChannel": false,
     "win": {
       "target": [
         {
