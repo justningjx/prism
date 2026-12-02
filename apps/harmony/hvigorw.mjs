@@ -2,7 +2,7 @@
 /**
  * hvigorw —— 鸿蒙构建工具的本地包装器。
  *
- * @ohos/hvigor 这个 npm 包只提供 `src/cli/main/cli.js` 作为入口，没有声明 bin，
+ * @ohos/hvigor 这个 npm 包没有声明 bin 字段，入口是包内的 bin/hvigor.js，
  * 因此工程里需要这样一个包装脚本（DevEco Studio 生成的模板同样是这个形态）。
  *
  * 用法：hvigorw assembleHap --mode module -p product=default
@@ -16,20 +16,26 @@ import { createRequire } from "node:module";
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
-/** 在若干候选位置里找到 @ohos/hvigor 的 CLI 入口。 */
+/** 在若干候选位置里找到 @ohos/hvigor 的可执行入口。 */
 function findCli() {
-  const candidates = [
-    resolve(here, "../../../node_modules/@ohos/hvigor/src/cli/main/cli.js"),
-    resolve(here, "../node_modules/@ohos/hvigor/src/cli/main/cli.js"),
-    resolve(here, "node_modules/@ohos/hvigor/src/cli/main/cli.js"),
+  const rels = ["bin/hvigor.js", "bin/hvigor-simple.js"];
+  const bases = [
+    resolve(here, "../../../node_modules/@ohos/hvigor"),
+    resolve(here, "../node_modules/@ohos/hvigor"),
+    resolve(here, "node_modules/@ohos/hvigor"),
   ];
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
+  for (const base of bases) {
+    for (const rel of rels) {
+      const p = resolve(base, rel);
+      if (existsSync(p)) return p;
+    }
   }
   try {
     const pkg = require.resolve("@ohos/hvigor/package.json", { paths: [here] });
-    const guess = resolve(dirname(pkg), "src/cli/main/cli.js");
-    if (existsSync(guess)) return guess;
+    for (const rel of rels) {
+      const p = resolve(dirname(pkg), rel);
+      if (existsSync(p)) return p;
+    }
   } catch {
     /* 落到错误提示 */
   }

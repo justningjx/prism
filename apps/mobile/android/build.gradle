@@ -1,26 +1,31 @@
-// 顶层 Gradle 配置：统一各模块的版本号
+// 顶层 Gradle 配置：统一各模块的版本号。
+//
+// 注意：ext 必须定义在顶层（buildscript 块之外），
+// 否则 rootProject.ext 读不到，模块里会报 "compileSdkVersion is not specified"。
+
+ext {
+    // Android Gradle Plugin
+    agp_version = '8.5.2'
+    // Capacitor
+    capacitorVersion = '6.2.4'
+    // AndroidX
+    androidxActivityVersion = '1.8.0'
+    androidxAppCompatVersion = '1.6.1'
+    androidxCoordinatorLayoutVersion = '1.2.0'
+    androidxCoreVersion = '1.12.0'
+    androidxFragmentVersion = '1.6.2'
+    androidxWebkitVersion = '1.9.0'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.1.5'
+    androidxEspressoCoreVersion = '3.5.1'
+    cordovaAndroidVersion = '10.1.1'
+    // 编译目标
+    compileSdkVersion = 34
+    targetSdkVersion = 34
+    minSdkVersion = 22
+}
+
 buildscript {
-    ext {
-        // Android Gradle Plugin
-        agp_version = '8.2.1'
-        // Capacitor
-        capacitorVersion = '6.2.4'
-        // AndroidX
-        androidxActivityVersion = '1.8.0'
-        androidxAppCompatVersion = '1.6.1'
-        androidxCoordinatorLayoutVersion = '1.2.0'
-        androidxCoreVersion = '1.12.0'
-        androidxFragmentVersion = '1.6.2'
-        androidxWebkitVersion = '1.9.0'
-        junitVersion = '4.13.2'
-        androidxJunitVersion = '1.1.5'
-        androidxEspressoCoreVersion = '3.5.1'
-        cordovaAndroidVersion = '10.1.1'
-        // 编译目标
-        compileSdkVersion = 34
-        targetSdkVersion = 34
-        minSdkVersion = 22
-    }
     repositories {
         google()
         mavenCentral()
@@ -28,7 +33,7 @@ buildscript {
     }
     dependencies {
         classpath "com.android.tools.build:gradle:$agp_version"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.10"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"
     }
 }
 
@@ -41,5 +46,5 @@ allprojects {
 }
 
 tasks.register('clean', Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

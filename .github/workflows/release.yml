@@ -252,14 +252,17 @@ jobs:
       - name: 构建 HAP
         working-directory: apps/harmony
         run: |
-          export HOS_SDK_HOME="${HOS_SDK_HOME:-$HOME/ohos-sdk/command-line-tools/sdk}"
+          # 鸿蒙构建工具链认 DEVECO_SDK_HOME；setup-ohos 把它装在
+          # ~/ohos-sdk/command-line-tools/sdk（内含 sdk/default/sdk-pkg.json）。
+          SDK_ROOT="$HOME/ohos-sdk/command-line-tools/sdk"
+          export DEVECO_SDK_HOME="$SDK_ROOT"
+          export HOS_SDK_HOME="$SDK_ROOT"
+          export OHOS_NDK_HOME="$SDK_ROOT/default/openharmony"
           export PATH="$PATH:$HOME/ohos-sdk/command-line-tools/bin"
-          echo "HOS_SDK_HOME=$HOS_SDK_HOME"
-          ls "$HOS_SDK_HOME" || true
+          echo "DEVECO_SDK_HOME=$DEVECO_SDK_HOME"
+          ls "$DEVECO_SDK_HOME/default" | head
           # 直接用 node 调用包装器：git 不保留可执行位，./hvigorw 会被拒绝执行。
           node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace
-        env:
-          HOS_SDK_HOME: ${{ env.HOS_SDK_HOME }}
       - name: 上传 HAP
         uses: actions/upload-artifact@v4
         with:
