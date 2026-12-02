@@ -171,17 +171,20 @@ npm test               # 运行单元测试
 
 ```bash
 # 桌面端（Windows / macOS / Linux）
+npm run build                 # 先构建核心包与 Web UI
 npm --workspace prism-desktop run build
 
 # Android
-npm --workspace @prism/web run build
-bash scripts/prepare-android.sh
-cd apps/mobile/android && ./gradlew assembleRelease
+bash scripts/prepare-android.sh          # 把 Web 产物同步到 assets/public
+cd apps/mobile/android
+gradle wrapper --gradle-version 8.7      # 首次：生成 wrapper
+./gradlew assembleRelease
 
 # HarmonyOS
-npm --workspace @prism/web run build
-bash scripts/prepare-harmony.sh
-cd apps/harmony && hvigorw assembleHap --mode module -p product=default
+bash scripts/prepare-harmony.sh          # 把 Web 产物同步到 rawfile
+bash scripts/harmony-signing.sh          # 生成签名材料并写入 build-profile
+cd apps/harmony
+node ./hvigorw.mjs assembleHap --mode module -p product=default
 ```
 
 更新模型目录：
@@ -224,6 +227,38 @@ website/                官网
 把这两处各写一次适配器（`adapters.ts`），上层就只需要面对统一的
 `ChatChunk { delta, reasoning, toolCalls, usage }`，
 新增一家厂商通常只需要往注册表里加一行。
+
+## 持续集成
+
+`.github/workflows/` 下有三个工作流：
+
+| 工作流 | 触发 | 作用 |
+|---|---|---|
+| `ci.yml` | push / PR 到 main | 类型检查、单元测试、构建校验、provider 注册表新鲜度校验 |
+| `release.yml` | 打 tag 或手动触发 | 在 ubuntu / windows / macOS runner 上并行构建四端产物，统一上传到 Releases |
+| `deploy-website.yml` | 官网目录变更 | 把 `docs/` 部署到 GitHub Pages |
+
+Release 工作流的六个 job：
+
+```
+build-web ──┬──> build-windows  ──┐
+            ├──> build-macos    ──┤
+            ├──> build-android  ──┼──> publish ──> Releases
+            └──> build-harmony  ──┘
+```
+
+几个值得知道的实现细节：
+
+- **provider 注册表是生成的**，不是手写的。`scripts/generate-providers.py` 从
+  [models.dev](https://models.dev/) 拉取数据，CI 会检查生成结果是否与上游一致，
+  不一致就直接失败 —— 这样模型清单不会悄悄过期。
+- **桌面端不依赖 `.bin` 链接**。npm workspaces 会把 electron-builder 提升到仓库根，
+  子目录里 `.bin/electron-builder` 未必有链接，因此用 `build-electron.mjs`
+  直接调 CLI。
+- **鸿蒙的 hvigor 没有 bin 字段**，入口是包内的 `bin/hvigor.js`，
+  工程里自带 `apps/harmony/hvigorw.mjs` 包装它。
+- **四端的 Web UI 是同一份构建产物**，桌面端落到 `apps/desktop/renderer`，
+  安卓落到 `assets/public`，鸿蒙落到 `rawfile`。
 
 ## 致谢
 

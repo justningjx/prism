@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# 鸿蒙 HAP 签名配置。
+# 鸿蒙签名与 SDK 版本配置。
 #
 # 优先使用 CI secrets 中提供的正式签名材料；
 # 若未提供，则生成一套自签调试证书，保证流水线能产出可安装的 HAP。
+#
+# 同时根据已安装 SDK 的 sdk-pkg.json 自动同步 compatibleSdkVersion / API 版本，
+# 避免 SDK 升级后硬编码的版本号对不上（hvigor 会直接报
+# "Cannot find the corresponding SDK version"）。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,6 +15,41 @@ HARMONY_DIR="$PRISM_ROOT/apps/harmony"
 SIGN_DIR="$HARMONY_DIR/signing"
 
 mkdir -p "$SIGN_DIR"
+
+# ---------- 0. 定位 SDK 与版本 ----------
+SDK_ROOT=""
+for root in "${DEVECO_SDK_HOME:-}" "${HOS_SDK_HOME:-}" "$HOME/ohos-sdk/command-line-tools/sdk"; do
+  if [ -n "$root" ] && [ -f "$root/default/sdk-pkg.json" ]; then
+    SDK_ROOT="$root"
+    break
+  fi
+done
+
+SDK_VERSION=""
+SDK_API=""
+if [ -n "$SDK_ROOT" ]; then
+  SDK_VERSION=$(python3 -c "
+import json
+with open('$SDK_ROOT/default/sdk-pkg.json') as fh:
+    print(json.load(fh)['data']['version'])
+" 2>/dev/null || true)
+  SDK_API=$(python3 -c "
+import json
+with open('$SDK_ROOT/default/sdk-pkg.json') as fh:
+    print(json.load(fh)['data']['apiVersion'])
+" 2>/dev/null || true)
+fi
+
+# 取版本里的 API 号，如 '6.1.1(24)' → 24
+if [ -z "$SDK_API" ] && [ -n "$SDK_VERSION" ]; then
+  SDK_API=$(echo "$SDK_VERSION" | sed -n 's/.*(\([0-9]*\)).*/\1/p')
+fi
+
+# 没读到 SDK 时退回一个较新的通用值
+SDK_VERSION="${SDK_VERSION:-5.0.1(12)}"
+SDK_API="${SDK_API:-12}"
+
+echo "SDK 版本：$SDK_VERSION（API $SDK_API）"
 
 # ---------- 1. 选择签名材料来源 ----------
 if [ -n "${SIGN_P12:-}" ] && [ -n "${SIGN_CER:-}" ] && [ -n "${SIGN_P7B:-}" ]; then
@@ -47,35 +86,28 @@ else
     -rfc
 
   # ---------- 4. 生成 p7b 描述文件 ----------
-  # 用 SDK 自带的 hap-sign-tool 生成 profile（p7b）。
-  # 若工具不可用，则退化为不配置签名：产物是未签名 HAP，
-  # 仍可安装到开启开发者模式的设备。
   SIGN_TOOL=""
-  for root in "${DEVECO_SDK_HOME:-}" "${HOS_SDK_HOME:-}"; do
-    [ -n "$root" ] || continue
-    [ -d "$root" ] || continue
-    found=$(find "$root" -name "hap-sign-tool.jar" 2>/dev/null | head -1 || true)
-    if [ -n "$found" ]; then
-      SIGN_TOOL="$found"
-      break
-    fi
-  done
+  if [ -n "$SDK_ROOT" ]; then
+    found=$(find "$SDK_ROOT" -name "hap-sign-tool.jar" 2>/dev/null | head -1 || true)
+    [ -n "$found" ] && SIGN_TOOL="$found"
+  fi
 
   if [ -n "$SIGN_TOOL" ]; then
     echo "使用 hap-sign-tool 生成 profile：$SIGN_TOOL"
+    # 参数名以 hap-sign-tool 的 SignProfileParameters 为准：
+    #   keyStoreFile / keyAlias / keyPwd / keystorePwd / profileCertFile / inFile / outFile / signAlg / mode
     java -jar "$SIGN_TOOL" sign-profile \
-      -keyAlias prism \
-      -signAlg SHA256withECDSA \
       -mode localSign \
-      -appCertFile "$SIGN_DIR/prism.cer" \
-      -profileFile "$SIGN_DIR/prism.p7b" \
+      -keyAlias prism \
+      -keyPwd prism2026 \
+      -keystorePwd prism2026 \
+      -keyStoreFile "$SIGN_DIR/prism.p12" \
+      -profileCertFile "$SIGN_DIR/prism.cer" \
       -inFile "$SIGN_DIR/prism.p12" \
       -outFile "$SIGN_DIR/prism.p7b" \
-      -keystoreFile "$SIGN_DIR/prism.p12" \
-      -keystorePwd prism2026 \
-      -keyPwd prism2026 > /tmp/profile.log 2>&1 || {
+      -signAlg SHA256withECDSA > /tmp/profile.log 2>&1 || {
         echo "profile 生成失败（详情见 /tmp/profile.log）："
-        tail -10 /tmp/profile.log || true
+        tail -15 /tmp/profile.log || true
       }
   else
     echo "未找到 hap-sign-tool，跳过 p7b 生成"
@@ -86,11 +118,9 @@ else
   KEY_PASSWORD="prism2026"
 fi
 
-# ---------- 5. 写入 build-profile.json5 的签名配置 ----------
+# ---------- 5. 写入 build-profile.json5 ----------
 PROFILE_FILE="$SIGN_DIR/prism.p7b"
-if [ ! -f "$PROFILE_FILE" ]; then
-  PROFILE_FILE="$SIGN_DIR/profile.p7b"
-fi
+[ -f "$PROFILE_FILE" ] || PROFILE_FILE="$SIGN_DIR/profile.p7b"
 
 # 有 profile 才写入签名配置：引用不存在的文件会让 hvigor 直接失败。
 # 没有 profile 时产出未签名 HAP，仍可安装到开启开发者模式的设备。
@@ -109,16 +139,10 @@ if [ -f "$PROFILE_FILE" ]; then
         }
       }"
   SIGNING_NAME="default"
+  PRODUCT_SIGNING="\"signingConfig\": \"$SIGNING_NAME\","
 else
   echo "警告：未生成 p7b profile，本次构建产出未签名 HAP"
   SIGNING_BLOCK=""
-  SIGNING_NAME=""
-fi
-
-# products 里只有在存在签名配置时才引用 signingConfig
-if [ -n "$SIGNING_NAME" ]; then
-  PRODUCT_SIGNING="\"signingConfig\": \"$SIGNING_NAME\","
-else
   PRODUCT_SIGNING=""
 fi
 
@@ -132,7 +156,7 @@ cat > "$HARMONY_DIR/build-profile.json5" <<EOF
       {
         "name": "default",
         $PRODUCT_SIGNING
-        "compatibleSdkVersion": "5.0.0(12)",
+        "compatibleSdkVersion": "$SDK_VERSION",
         "runtimeOS": "HarmonyOS"
       }
     ],
@@ -156,5 +180,21 @@ cat > "$HARMONY_DIR/build-profile.json5" <<EOF
 }
 EOF
 
+# ---------- 6. 同步 API 版本到 app.json5 / module.json5 ----------
+cat > "$HARMONY_DIR/AppScope/app.json5" <<EOF
+{
+  "app": {
+    "bundleName": "fun.prism.app",
+    "vendor": "prism",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "icon": "\$media:app_icon",
+    "label": "\$string:app_name",
+    "minAPIVersion": $SDK_API,
+    "targetAPIVersion": $SDK_API
+  }
+}
+EOF
+
 echo "签名配置完成：$HARMONY_DIR/build-profile.json5"
-ls -la "$SIGN_DIR/"
+ls -la "$SIGN_DIR/" || true

@@ -19,6 +19,8 @@ ext {
     androidxJunitVersion = '1.1.5'
     androidxEspressoCoreVersion = '3.5.1'
     cordovaAndroidVersion = '10.1.1'
+    // Kotlin
+    kotlinVersion = '1.9.24'
     // 编译目标
     compileSdkVersion = 34
     targetSdkVersion = 34

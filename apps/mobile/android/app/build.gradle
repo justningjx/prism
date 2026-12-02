@@ -72,5 +72,5 @@ dependencies {
     implementation "androidx.fragment:fragment:$rootProject.ext.androidxFragmentVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
     implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$rootProject.ext.kotlinVersion"
 }
