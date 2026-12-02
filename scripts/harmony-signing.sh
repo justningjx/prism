@@ -49,7 +49,20 @@ fi
 SDK_VERSION="${SDK_VERSION:-5.0.1(12)}"
 SDK_API="${SDK_API:-12}"
 
-echo "SDK 版本：$SDK_VERSION（API $SDK_API）"
+# 版本号格式随 API 变化：
+#   API 10~25 → '5.0.0(12)' 这种「版本(API)」形式
+#   API 26+   → '26.0.0' 这种纯版本号形式
+SDK_NUMBER="${SDK_VERSION%%(*}"
+if [ -z "$SDK_NUMBER" ]; then
+  SDK_NUMBER="$SDK_VERSION"
+fi
+if [ "$SDK_API" -ge 26 ] 2>/dev/null; then
+  COMPATIBLE_SDK_VERSION="$SDK_NUMBER"
+else
+  COMPATIBLE_SDK_VERSION="$SDK_VERSION"
+fi
+
+echo "SDK 版本：$SDK_VERSION（API $SDK_API）→ compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
 
 # ---------- 1. 选择签名材料来源 ----------
 if [ -n "${SIGN_P12:-}" ] && [ -n "${SIGN_CER:-}" ] && [ -n "${SIGN_P7B:-}" ]; then
@@ -156,7 +169,7 @@ cat > "$HARMONY_DIR/build-profile.json5" <<EOF
       {
         "name": "default",
         $PRODUCT_SIGNING
-        "compatibleSdkVersion": "$SDK_VERSION",
+        "compatibleSdkVersion": "$COMPATIBLE_SDK_VERSION",
         "runtimeOS": "HarmonyOS"
       }
     ],
