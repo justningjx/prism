@@ -1,4 +1,5 @@
 import { http } from '@kit.NetworkKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 const TAG = 'PrismHttp';
@@ -29,8 +30,8 @@ export interface PrismHttpResponse {
  * ArkWeb 里的 fetch 受同源策略约束，直连第三方模型 API 会被拒绝。
  * 这层用系统 http 模块发起请求，绕开同源限制后把结果回传给 Web 侧。
  *
- * ArkTS 是严格静态类型：不允许 any / unknown，对象字面量必须
- * 对应显式声明的接口，因此这里的入参与返回值都走 interface。
+ * ArkTS 是严格静态类型：不允许 any / unknown，对象字面量必须对应
+ * 显式声明的接口，因此这里的入参与返回值都走 interface。
  */
 export class HttpBridge {
   /**
@@ -50,8 +51,9 @@ export class HttpBridge {
       options.extraData = payload.body;
     }
 
+    const task: http.HttpRequest = http.createHttp();
     try {
-      const response: http.HttpResponse = await http.request(payload.url, options);
+      const response: http.HttpResponse = await task.request(payload.url, options);
       const bodyText: string =
         typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
       const result: PrismHttpResponse = {
@@ -62,15 +64,17 @@ export class HttpBridge {
       };
       return JSON.stringify(result);
     } catch (err) {
-      const message: string = (err as Error).message;
-      hilog.error(0x0000, TAG, 'request failed: %{public}s', message);
+      const e = err as BusinessError;
+      hilog.error(0x0000, TAG, 'request failed: %{public}s', e.message);
       const failed: PrismHttpResponse = {
         status: 0,
         ok: false,
         headers: {},
-        body: JSON.stringify({ error: { message: message } }),
+        body: JSON.stringify({ error: { message: e.message } }),
       };
       return JSON.stringify(failed);
+    } finally {
+      task.destroy();
     }
   }
 }
