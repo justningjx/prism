@@ -6,8 +6,22 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 const TAG = 'PrismIndex';
-const DOMAIN = 'https://prism.local';
 const SETTINGS_STORE = 'prism_settings';
+
+/**
+ * 暴露给 Web 侧的对象字面量类型。
+ *
+ * ArkTS 要求传给 javaScriptProxy 的对象必须对应显式声明的接口，
+ * 不能直接用对象字面量。
+ */
+interface PrismNativeBridge {
+  request(payload: string): Promise<string>;
+  loadSettings(): Promise<string>;
+  saveSettings(payload: string): Promise<string>;
+  listSkills(): Promise<string>;
+  platform(): string;
+  version(): string;
+}
 
 /**
  * 棱镜 Prism 的鸿蒙主页面。
@@ -19,18 +33,17 @@ const SETTINGS_STORE = 'prism_settings';
 @Component
 struct Index {
   controller: webview.WebviewController = new webview.WebviewController();
-  bridge: Object = new Object();
   private store: preferences.Preferences | undefined = undefined;
 
   aboutToAppear(): void {
-    this.setupBridge();
     this.initStore();
   }
 
-  /** 注册 JavaScriptProxy，供 Web 侧调用原生能力。 */
-  private setupBridge(): void {
-    this.bridge = {
-      /** 原生 HTTP 请求：绕开 WebView 同源策略。 */
+  /**
+   * 构造注入给 Web 的桥接对象。
+   */
+  private buildBridge(): PrismNativeBridge {
+    return {
       request: async (payload: string): Promise<string> => {
         try {
           const parsed = JSON.parse(payload) as {
@@ -39,40 +52,49 @@ struct Index {
             headers: Record<string, string>;
             body?: string;
           };
-          const req = new http.HttpRequest();
-          req.url = parsed.url;
-          req.method = parsed.method || 'GET';
-          req.header = parsed.headers || {};
-          if (parsed.body && parsed.body.length > 0) {
-            req.contentType = 'application/json';
+          const options: http.HttpRequestOptions = {
+            method: parsed.method === 'POST' ? http.RequestMethod.POST : http.RequestMethod.GET,
+            header: parsed.headers,
+            expectDataType: http.HttpDataType.STRING,
+            connectTimeout: 30000,
+            readTimeout: 300000,
+          };
+          if (parsed.body !== undefined && parsed.body.length > 0) {
+            options.extraData = parsed.body;
           }
-          req.expectDataType = http.HttpDataType.STRING;
-
-          const data = await http.request(req);
-          return JSON.stringify({
-            status: data.responseCode,
-            ok: data.responseCode >= 200 && data.responseCode < 300,
-            headers: data.headers,
-            body: typeof data.result === 'string' ? data.result : JSON.stringify(data.result ?? ''),
-          });
+          const response: http.HttpResponse = await http.request(parsed.url, options);
+          const bodyText: string =
+            typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
+          const out: {
+            status: number;
+            ok: boolean;
+            headers: Record<string, string>;
+            body: string;
+          } = {
+            status: response.responseCode,
+            ok: response.responseCode >= 200 && response.responseCode < 300,
+            headers: response.header as Record<string, string>,
+            body: bodyText,
+          };
+          return JSON.stringify(out);
         } catch (err) {
           const e = err as BusinessError;
           hilog.error(0x0000, TAG, 'bridge request failed: %{public}s', e.message);
-          return JSON.stringify({
+          const failed: { status: number; ok: boolean; headers: Record<string, string>; body: string } = {
             status: 0,
             ok: false,
             headers: {},
-            body: JSON.stringify({ error: { message: e.message ?? 'network error' } }),
-          });
+            body: JSON.stringify({ error: { message: e.message } }),
+          };
+          return JSON.stringify(failed);
         }
       },
 
-      /** 读取本地设置。 */
       loadSettings: async (): Promise<string> => {
         try {
-          if (this.store) {
-            const value = await this.store.get(SETTINGS_STORE, '');
-            return value ?? '{}';
+          if (this.store !== undefined) {
+            const value: preferences.ValueType = await this.store.get(SETTINGS_STORE, '');
+            return typeof value === 'string' ? value : '{}';
           }
         } catch (err) {
           hilog.error(0x0000, TAG, 'loadSettings failed');
@@ -80,10 +102,9 @@ struct Index {
         return '{}';
       },
 
-      /** 保存本地设置。 */
       saveSettings: async (payload: string): Promise<string> => {
         try {
-          if (this.store) {
+          if (this.store !== undefined) {
             await this.store.put(SETTINGS_STORE, payload);
             await this.store.flush();
             return 'true';
@@ -94,14 +115,17 @@ struct Index {
         return 'false';
       },
 
-      /** 技能列表：鸿蒙端不内置技能包。 */
-      listSkills: (): string => {
+      listSkills: async (): Promise<string> => {
         return '[]';
       },
 
-      /** 平台标识。 */
-      platform: 'harmony',
-      version: '0.1.0',
+      platform: (): string => {
+        return 'harmony';
+      },
+
+      version: (): string => {
+        return '0.1.0';
+      },
     };
   }
 
@@ -118,10 +142,10 @@ struct Index {
       Web({ src: $rawfile('index.html'), controller: this.controller })
         .javaScriptAccess(true)
         .javaScriptProxy({
-          object: this.bridge,
+          object: this.buildBridge(),
           name: 'prismNative',
           methodList: ['request', 'loadSettings', 'saveSettings', 'listSkills'],
-          propertyList: ['platform', 'version'],
+          propertyList: [],
         })
         .domStorageAccess(true)
         .width('100%')

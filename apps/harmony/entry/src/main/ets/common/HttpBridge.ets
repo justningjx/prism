@@ -3,6 +3,9 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 
 const TAG = 'PrismHttp';
 
+/**
+ * 一次 HTTP 请求的描述（Web 侧传入的 JSON）。
+ */
 export interface PrismHttpRequest {
   url: string;
   method: string;
@@ -10,6 +13,9 @@ export interface PrismHttpRequest {
   body?: string;
 }
 
+/**
+ * 一次 HTTP 请求的结果。
+ */
 export interface PrismHttpResponse {
   status: number;
   ok: boolean;
@@ -22,63 +28,49 @@ export interface PrismHttpResponse {
  *
  * ArkWeb 里的 fetch 受同源策略约束，直连第三方模型 API 会被拒绝。
  * 这层用系统 http 模块发起请求，绕开同源限制后把结果回传给 Web 侧。
+ *
+ * ArkTS 是严格静态类型：不允许 any / unknown，对象字面量必须
+ * 对应显式声明的接口，因此这里的入参与返回值都走 interface。
  */
 export class HttpBridge {
   /**
    * 发起一次 HTTP 请求，返回 JSON 字符串形式的响应描述。
    */
-  public async request(payload: PrismHttpRequest): Promise<string> {
-    const req = new http.HttpRequest();
-    req.url = payload.url;
-    req.method = payload.method || 'GET';
-    req.header = payload.headers || {};
+  public async request(payloadJson: string): Promise<string> {
+    const payload: PrismHttpRequest = JSON.parse(payloadJson) as PrismHttpRequest;
 
-    if (payload.body && payload.body.length > 0) {
-      req.contentType = 'application/json';
-      req.expectDataType = http.HttpDataType.STRING;
-      await http.request(req).then((data: http.HttpResponse) => {
-        // 交给下面的统一处理
-        this.lastResponse = {
-          status: data.responseCode,
-          ok: data.responseCode >= 200 && data.responseCode < 300,
-          headers: data.headers,
-          body: typeof data.result === 'string' ? data.result : JSON.stringify(data.result ?? ''),
-        };
-      }).catch((err: BusinessError) => {
-        hilog.error(0x0000, TAG, 'request failed: %{public}s', JSON.stringify(err));
-        this.lastResponse = {
-          status: 0,
-          ok: false,
-          headers: {},
-          body: JSON.stringify({ error: { message: err.message ?? 'network error' } }),
-        };
-      });
-    } else {
-      await http.request(req).then((data: http.HttpResponse) => {
-        this.lastResponse = {
-          status: data.responseCode,
-          ok: data.responseCode >= 200 && data.responseCode < 300,
-          headers: data.headers,
-          body: typeof data.result === 'string' ? data.result : JSON.stringify(data.result ?? ''),
-        };
-      }).catch((err: BusinessError) => {
-        hilog.error(0x0000, TAG, 'request failed: %{public}s', JSON.stringify(err));
-        this.lastResponse = {
-          status: 0,
-          ok: false,
-          headers: {},
-          body: JSON.stringify({ error: { message: err.message ?? 'network error' } }),
-        };
-      });
+    const options: http.HttpRequestOptions = {
+      method: payload.method === 'POST' ? http.RequestMethod.POST : http.RequestMethod.GET,
+      header: payload.headers,
+      expectDataType: http.HttpDataType.STRING,
+      connectTimeout: 30000,
+      readTimeout: 300000,
+    };
+    if (payload.body !== undefined && payload.body.length > 0) {
+      options.extraData = payload.body;
     }
 
-    return JSON.stringify(this.lastResponse);
+    try {
+      const response: http.HttpResponse = await http.request(payload.url, options);
+      const bodyText: string =
+        typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
+      const result: PrismHttpResponse = {
+        status: response.responseCode,
+        ok: response.responseCode >= 200 && response.responseCode < 300,
+        headers: response.header as Record<string, string>,
+        body: bodyText,
+      };
+      return JSON.stringify(result);
+    } catch (err) {
+      const message: string = (err as Error).message;
+      hilog.error(0x0000, TAG, 'request failed: %{public}s', message);
+      const failed: PrismHttpResponse = {
+        status: 0,
+        ok: false,
+        headers: {},
+        body: JSON.stringify({ error: { message: message } }),
+      };
+      return JSON.stringify(failed);
+    }
   }
-
-  private lastResponse: PrismHttpResponse = {
-    status: 0,
-    ok: false,
-    headers: {},
-    body: '',
-  };
 }
