@@ -1,4 +1,5 @@
 {
+  "type": "entry",
   "name": "entry",
   "srcEntry": "./ets/entryability/EntryAbility.ets",
   "description": "$string:module_desc",
