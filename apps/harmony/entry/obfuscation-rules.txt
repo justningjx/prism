@@ -1,0 +1,15 @@
+# 混淆规则
+#
+# 棱镜不做代码混淆：体积对使用体验影响不大，而开启混淆会让
+# 崩溃栈难以追溯。保留这个文件是为了满足 hvigor 对 release 构建的
+# 配置要求（entry/build-profile.json5 的 arkOptions.obfuscation 引用了它）。
+#
+# 需要启用混淆时，把下面的 enable 改成 true，并按需补充规则。
+
+# 保留 ArkTS 运行时与反射相关的类
+-keep-global-name
+ ArkTS
+ AsyncPromise
+ Promise
+ Error
+ TypeError

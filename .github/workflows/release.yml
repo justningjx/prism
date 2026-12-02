@@ -116,6 +116,9 @@ jobs:
     name: Android APK
     needs: build-web
     runs-on: ubuntu-latest
+    env:
+      # 版本号：tag 触发时取 tag（v0.1.0 → 0.1.0），手动触发时用 workflow 输入
+      PRISM_VERSION: ${{ (github.event.inputs.tag || github.ref_name) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -191,10 +194,12 @@ jobs:
       - name: 重命名 APK
         run: |
           # Gradle 产出的文件名是 app-release.apk，统一改成与其它平台一致的命名。
+          # 版本号取自 tag（v0.1.0 → 0.1.0）；手动触发时用 workflow 输入的 tag。
+          VERSION="${PRISM_VERSION}"
           cd apps/mobile/android/app/build/outputs/apk/release
           for f in app-release*.apk; do
             [ -e "$f" ] || continue
-            mv "$f" "Prism-${GITHUB_REF_NAME#v}-Android.apk"
+            mv "$f" "Prism-${VERSION}-Android.apk"
           done
           ls -la
       - name: 上传 APK
