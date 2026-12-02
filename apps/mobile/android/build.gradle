@@ -26,14 +26,19 @@ ext {
 }
 
 buildscript {
+    // buildscript 块内无法引用顶层 ext（此时还未求值），所以在这里单独定义。
+    ext {
+        agpVersion = '8.5.2'
+        kotlinVersion = '1.9.24'
+    }
     repositories {
         google()
         mavenCentral()
         maven { url "https://plugins.gradle.org/m2/" }
     }
     dependencies {
-        classpath "com.android.tools.build:gradle:$agp_version"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"
+        classpath "com.android.tools.build:gradle:$agpVersion"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
     }
 }
 

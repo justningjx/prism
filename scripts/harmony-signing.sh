@@ -47,26 +47,38 @@ else
     -rfc
 
   # ---------- 4. 生成 p7b 描述文件 ----------
-  # 使用 OpenHarmony SDK 自带的 profile 工具；若不可用则留空，
-  # 此时构建产物为未签名 HAP，仍可安装到开启开发者模式的设备。
-  if [ -n "${HOS_SDK_HOME:-}" ] && [ -d "$HOS_SDK_HOME" ]; then
-    PROFILE_TOOL=$(find "$HOS_SDK_HOME" -name "profile_tool*" -o -name "*profile*tool*.jar" 2>/dev/null | head -1 || true)
-    if [ -n "$PROFILE_TOOL" ]; then
-      echo "使用 profile 工具生成 p7b: $PROFILE_TOOL"
-      java -jar "$PROFILE_TOOL" sign-app \
-        -keyAlias prism \
-        -signAlg SHA256withECDSA \
-        -mode localSign \
-        -appCertFile "$SIGN_DIR/prism.cer" \
-        -profileFile "$SIGN_DIR/prism.p7b" \
-        -inFile "$SIGN_DIR/prism.p12" \
-        -outFile "$SIGN_DIR/profile.p7b" \
-        -keystoreFile "$SIGN_DIR/prism.p12" \
-        -keystorePwd prism2026 \
-        -keyPwd prism2026 2>/dev/null || echo "profile 工具调用失败，跳过 p7b 生成"
-    else
-      echo "未找到 profile 工具，跳过 p7b 生成"
+  # 用 SDK 自带的 hap-sign-tool 生成 profile（p7b）。
+  # 若工具不可用，则退化为不配置签名：产物是未签名 HAP，
+  # 仍可安装到开启开发者模式的设备。
+  SIGN_TOOL=""
+  for root in "${DEVECO_SDK_HOME:-}" "${HOS_SDK_HOME:-}"; do
+    [ -n "$root" ] || continue
+    [ -d "$root" ] || continue
+    found=$(find "$root" -name "hap-sign-tool.jar" 2>/dev/null | head -1 || true)
+    if [ -n "$found" ]; then
+      SIGN_TOOL="$found"
+      break
     fi
+  done
+
+  if [ -n "$SIGN_TOOL" ]; then
+    echo "使用 hap-sign-tool 生成 profile：$SIGN_TOOL"
+    java -jar "$SIGN_TOOL" sign-profile \
+      -keyAlias prism \
+      -signAlg SHA256withECDSA \
+      -mode localSign \
+      -appCertFile "$SIGN_DIR/prism.cer" \
+      -profileFile "$SIGN_DIR/prism.p7b" \
+      -inFile "$SIGN_DIR/prism.p12" \
+      -outFile "$SIGN_DIR/prism.p7b" \
+      -keystoreFile "$SIGN_DIR/prism.p12" \
+      -keystorePwd prism2026 \
+      -keyPwd prism2026 > /tmp/profile.log 2>&1 || {
+        echo "profile 生成失败（详情见 /tmp/profile.log）："
+        tail -10 /tmp/profile.log || true
+      }
+  else
+    echo "未找到 hap-sign-tool，跳过 p7b 生成"
   fi
 
   KEY_ALIAS="prism"
@@ -80,29 +92,46 @@ if [ ! -f "$PROFILE_FILE" ]; then
   PROFILE_FILE="$SIGN_DIR/profile.p7b"
 fi
 
+# 有 profile 才写入签名配置：引用不存在的文件会让 hvigor 直接失败。
+# 没有 profile 时产出未签名 HAP，仍可安装到开启开发者模式的设备。
+if [ -f "$PROFILE_FILE" ]; then
+  SIGNING_BLOCK="{
+        \"name\": \"default\",
+        \"type\": \"HarmonyOS\",
+        \"material\": {
+          \"storeFile\": \"signing/prism.p12\",
+          \"storePassword\": \"$STORE_PASSWORD\",
+          \"keyAlias\": \"$KEY_ALIAS\",
+          \"keyPassword\": \"$KEY_PASSWORD\",
+          \"signAlg\": \"SHA256withECDSA\",
+          \"profile\": \"signing/$(basename "$PROFILE_FILE")\",
+          \"certpath\": \"signing/prism.cer\"
+        }
+      }"
+  SIGNING_NAME="default"
+else
+  echo "警告：未生成 p7b profile，本次构建产出未签名 HAP"
+  SIGNING_BLOCK=""
+  SIGNING_NAME=""
+fi
+
+# products 里只有在存在签名配置时才引用 signingConfig
+if [ -n "$SIGNING_NAME" ]; then
+  PRODUCT_SIGNING="\"signingConfig\": \"$SIGNING_NAME\","
+else
+  PRODUCT_SIGNING=""
+fi
+
 cat > "$HARMONY_DIR/build-profile.json5" <<EOF
 {
   "app": {
     "signingConfigs": [
-      {
-        "name": "default",
-        "type": "local",
-        "material": {
-          "storeFile": "signing/prism.p12",
-          "storePassword": "$STORE_PASSWORD",
-          "keyAlias": "$KEY_ALIAS",
-          "keyPassword": "$KEY_PASSWORD",
-          "signAlg": "SHA256withECDSA",
-          "storeFileType": "pkcs12",
-          "profile": "signing/$(basename "$PROFILE_FILE")",
-          "certpath": "signing/prism.cer"
-        }
-      }
+      $SIGNING_BLOCK
     ],
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
+        $PRODUCT_SIGNING
         "compatibleSdkVersion": "5.0.0(12)",
         "runtimeOS": "HarmonyOS"
       }
