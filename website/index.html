@@ -232,6 +232,40 @@
     </p>
   </section>
 
+  <!-- ================= 架构 ================= -->
+  <section class="arch">
+    <p class="kicker">架构</p>
+    <h2>四端同源，差异只在宿主桥接层</h2>
+    <p class="sub">
+      界面只有一套。Windows / macOS 用 Electron，安卓用 Capacitor，鸿蒙用 ArkTS + ArkWeb，
+      它们共用同一个 React 前端与同一个 TypeScript 核心；平台差异被收进一层很薄的
+      <code>PrismHost</code> 抽象里。
+    </p>
+
+    <div class="arch-grid">
+      <div class="arch-col">
+        <h4>共享的核心</h4>
+        <ul class="arch-list">
+          <li><span>provider 注册表</span><em>48 家厂商 · 1771 个模型</em></li>
+          <li><span>三方言适配层</span><em>openai / anthropic / gemini</em></li>
+          <li><span>统一 ChatClient</span><em>chat 与 chatStream</em></li>
+          <li><span>蜂群运行时</span><em>并行 worker + 汇总</em></li>
+          <li><span>技能系统</span><em>兼容 aeon 的 SKILL.md</em></li>
+        </ul>
+      </div>
+      <div class="arch-col">
+        <h4>各端的宿主桥接</h4>
+        <ul class="arch-list">
+          <li><span>Electron</span><em>主进程代理 HTTP，绕开 CORS</em></li>
+          <li><span>Electron</span><em>safeStorage 系统钥匙串加密密钥</em></li>
+          <li><span>Capacitor</span><em>CapacitorHttp 走原生网络栈</em></li>
+          <li><span>Capacitor</span><em>Preferences 存偏好</em></li>
+          <li><span>ArkTS</span><em>ArkWeb + JavaScriptProxy 注入原生 http</em></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= FAQ ================= -->
   <section class="faq">
     <p class="kicker">常见问题</p>

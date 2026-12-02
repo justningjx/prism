@@ -565,3 +565,42 @@ footer { border-top: 1px solid var(--border); background: var(--bg-2); }
   font-size: 14.5px;
   line-height: 1.75;
 }
+
+/* ---------- 架构 ---------- */
+.arch { border-top: 1px solid var(--border); }
+
+.arch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 32px; }
+
+.arch-col {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.arch-col h4 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--accent-2);
+}
+
+.arch-list { list-style: none; margin: 0; padding: 0; }
+
+.arch-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(35, 39, 53, 0.6);
+  font-size: 14px;
+}
+
+.arch-list li:last-child { border-bottom: none; }
+.arch-list li span { color: var(--text); font-weight: 500; }
+.arch-list li em { font-style: normal; color: var(--faint); font-size: 12.5px; text-align: right; }
+
+@media (max-width: 940px) {
+  .arch-grid { grid-template-columns: 1fr; }
+}

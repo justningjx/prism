@@ -81,7 +81,9 @@ if [ -z "$SDK_BASE" ]; then
 fi
 
 # API 26+ 时括号里放全版本号（如 26.0.1），API 10~25 时放纯 API 号。
-# 若 hvigor 明确给出了期望值，就以它为准。
+# 若 hvigor 明确给出了期望值，就以它为准：
+#   期望值是纯数字（如 24）→ 括号里放它
+#   期望值是版本号（如 26.0.1）→ 括号里放它
 if [ -n "$EXPECTED_VERSION" ]; then
   COMPATIBLE_SDK_VERSION="$SDK_BASE($EXPECTED_VERSION)"
 elif [ "$SDK_API_NUM" -ge 26 ] 2>/dev/null; then
