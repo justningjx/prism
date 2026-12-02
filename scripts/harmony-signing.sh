@@ -40,7 +40,11 @@ with open('$SDK_ROOT/default/sdk-pkg.json') as fh:
 " 2>/dev/null || true)
 fi
 
-# 取版本里的 API 号，如 '6.1.1(24)' → 24
+# SDK 的 version 字段形如 '6.1.1.125'（四段，第四段是 build 号），
+# 而 compatibleSdkVersion 需要的格式随 API 号变化：
+#   API 10~25 → '5.0.0(12)'  这种「版本(API)」形式
+#   API 26+   → '26.0.0'    这种纯版本号形式
+# API 号优先取 sdk-pkg.json 的 apiVersion；取不到时从 version 的括号里解析。
 if [ -z "$SDK_API" ] && [ -n "$SDK_VERSION" ]; then
   SDK_API=$(echo "$SDK_VERSION" | sed -n 's/.*(\([0-9]*\)).*/\1/p')
 fi
@@ -49,17 +53,16 @@ fi
 SDK_VERSION="${SDK_VERSION:-5.0.1(12)}"
 SDK_API="${SDK_API:-12}"
 
-# 版本号格式随 API 变化：
-#   API 10~25 → '5.0.0(12)' 这种「版本(API)」形式
-#   API 26+   → '26.0.0' 这种纯版本号形式
-SDK_NUMBER="${SDK_VERSION%%(*}"
-if [ -z "$SDK_NUMBER" ]; then
-  SDK_NUMBER="$SDK_VERSION"
+# 去掉 build 号，只保留前三段：'6.1.1.125' → '6.1.1'
+SDK_BASE=$(echo "$SDK_VERSION" | sed -E 's/\.[0-9]+$//' | sed -E 's/\(.*\)$//')
+if [ -z "$SDK_BASE" ]; then
+  SDK_BASE="$SDK_VERSION"
 fi
+
 if [ "$SDK_API" -ge 26 ] 2>/dev/null; then
-  COMPATIBLE_SDK_VERSION="$SDK_NUMBER"
+  COMPATIBLE_SDK_VERSION="$SDK_BASE"
 else
-  COMPATIBLE_SDK_VERSION="$SDK_VERSION"
+  COMPATIBLE_SDK_VERSION="$SDK_BASE($SDK_API)"
 fi
 
 echo "SDK 版本：$SDK_VERSION（API $SDK_API）→ compatibleSdkVersion: $COMPATIBLE_SDK_VERSION"
