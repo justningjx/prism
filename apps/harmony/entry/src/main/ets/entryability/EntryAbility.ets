@@ -26,7 +26,7 @@ export default class EntryAbility extends UIAbility {
     this.initStore();
     // 把 Ability 放进 AppStorage，页面在 aboutToAppear 里取用，
     // 避免在组件里获取 Context（各 SDK 版本的写法不一）。
-    AppStorage.setOrCreate('prismAbility', this);
+    AppStorage.setOrCreate('prismActivity', this);
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, TAG, 'loadContent failed: %{public}s', JSON.stringify(err));

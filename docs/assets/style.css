@@ -604,3 +604,23 @@ footer { border-top: 1px solid var(--border); background: var(--bg-2); }
 @media (max-width: 940px) {
   .arch-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- 聚合下载 ---------- */
+.dl-all {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.dl-all .btn { flex: 0 0 auto; }
+
+.dl-all-note {
+  font-size: 13px;
+  color: var(--faint);
+}

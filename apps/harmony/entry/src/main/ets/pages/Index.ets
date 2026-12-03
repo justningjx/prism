@@ -28,6 +28,15 @@ interface PrismResponsePayload {
 }
 
 /**
+ * 错误响应体。
+ */
+interface PrismErrorBody {
+  error: {
+    message: string;
+  };
+}
+
+/**
  * AppStorage 里存放 Ability 的结构化类型。
  *
  * 只声明用到的成员，避免页面直接依赖 Ability 类（那会形成循环依赖）。
@@ -89,10 +98,18 @@ class PrismNativeBridge {
         status: 0,
         ok: false,
         headers: {},
-        body: JSON.stringify({ error: { message: e.message } }),
+        body: JSON.stringify(this.buildErrorBody(e.message)),
       };
       return JSON.stringify(failed);
     }
+  }
+
+  /**
+   * 构造错误响应体。
+   */
+  public buildErrorBody(message: string): PrismErrorBody {
+    const body: PrismErrorBody = { error: { message: message } };
+    return body;
   }
 
   /**
@@ -159,7 +176,7 @@ struct Index {
 
   aboutToAppear(): void {
     // Ability 在 onWindowStageCreate 里创建好 store，这里取出来注入桥接。
-    const holder: PrismStoreHolder = AppStorage.get<PrismStoreHolder>('prismAbility');
+    const holder: PrismStoreHolder | undefined = AppStorage.get<PrismStoreHolder>('prismActivity');
     if (holder !== undefined && holder !== null) {
       this.bridge.setStore(holder.getPreferencesStore());
     }
