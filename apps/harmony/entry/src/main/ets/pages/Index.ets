@@ -5,6 +5,27 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 const TAG = 'PrismIndex';
+const SETTINGS_STORE = 'prism_settings';
+
+/**
+ * Web 侧传入的请求描述。
+ */
+interface PrismRequestPayload {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+}
+
+/**
+ * 回传给 Web 侧的响应描述。
+ */
+interface PrismResponsePayload {
+  status: number;
+  ok: boolean;
+  headers: Record<string, string>;
+  body: string;
+}
 
 /**
  * AppStorage 里存放 Ability 的结构化类型。
@@ -14,13 +35,13 @@ const TAG = 'PrismIndex';
 interface PrismStoreHolder {
   getPreferencesStore(): preferences.Preferences | undefined;
 }
-const SETTINGS_STORE = 'prism_settings';
 
 /**
- * 暴露给 Web 侧的桥接接口。
+ * 暴露给 Web 侧的桥接对象。
  *
- * ArkTS 要求 javaScriptProxy 的 object 必须是类实例，
- * 因此这里用 class 实现，而不是对象字面量。
+ * ArkTS 有两条硬性规则，这里都遵守了：
+ *   1. 不允许 any / unknown
+ *   2. 对象字面量必须对应显式声明的类或接口
  */
 class PrismNativeBridge {
   private store: preferences.Preferences | undefined = undefined;
@@ -34,12 +55,7 @@ class PrismNativeBridge {
    */
   public async request(payloadJson: string): Promise<string> {
     try {
-      const parsed = JSON.parse(payloadJson) as {
-        url: string;
-        method: string;
-        headers: Record<string, string>;
-        body?: string;
-      };
+      const parsed: PrismRequestPayload = JSON.parse(payloadJson) as PrismRequestPayload;
       const options: http.HttpRequestOptions = {
         method: parsed.method === 'POST' ? http.RequestMethod.POST : http.RequestMethod.GET,
         header: parsed.headers,
@@ -56,12 +72,7 @@ class PrismNativeBridge {
         const response: http.HttpResponse = await task.request(parsed.url, options);
         const bodyText: string =
           typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
-        const out: {
-          status: number;
-          ok: boolean;
-          headers: Record<string, string>;
-          body: string;
-        } = {
+        const out: PrismResponsePayload = {
           status: response.responseCode,
           ok: response.responseCode >= 200 && response.responseCode < 300,
           headers: response.header as Record<string, string>,
@@ -74,7 +85,7 @@ class PrismNativeBridge {
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(0x0000, TAG, 'bridge request failed: %{public}s', e.message);
-      const failed: { status: number; ok: boolean; headers: Record<string, string>; body: string } = {
+      const failed: PrismResponsePayload = {
         status: 0,
         ok: false,
         headers: {},
@@ -138,7 +149,7 @@ class PrismNativeBridge {
  * 棱镜 Prism 的鸿蒙主页面。
  *
  * 用 ArkWeb 承载打包进 rawfile 的 Web UI，
- * 并通过 JavaScriptProxy 注入原生能力（HTTP、偏好存储）。
+ * 并通过 registerJavaScriptProxy 把原生能力（HTTP、偏好存储）注入页面。
  */
 @Entry
 @Component
@@ -148,10 +159,23 @@ struct Index {
 
   aboutToAppear(): void {
     // Ability 在 onWindowStageCreate 里创建好 store，这里取出来注入桥接。
-    // 用结构化类型而不是具体类，避免页面与 Ability 形成循环依赖。
     const holder: PrismStoreHolder = AppStorage.get<PrismStoreHolder>('prismAbility');
     if (holder !== undefined && holder !== null) {
       this.bridge.setStore(holder.getPreferencesStore());
+    }
+  }
+
+  onPageShow(): void {
+    // registerJavaScriptProxy 必须在页面显示、controller 就绪之后调用。
+    try {
+      this.controller.registerJavaScriptProxy(
+        this.bridge,
+        'prismNative',
+        ['request', 'loadSettings', 'saveSettings', 'listSkills'],
+      );
+    } catch (err) {
+      const e = err as BusinessError;
+      hilog.error(0x0000, TAG, 'registerJavaScriptProxy failed: %{public}s', e.message);
     }
   }
 
@@ -159,12 +183,6 @@ struct Index {
     Column() {
       Web({ src: $rawfile('index.html'), controller: this.controller })
         .javaScriptAccess(true)
-        .javaScriptProxy({
-          object: this.bridge,
-          name: 'prismNative',
-          methodList: ['request', 'loadSettings', 'saveSettings', 'listSkills'],
-          propertyList: [],
-        })
         .domStorageAccess(true)
         .width('100%')
         .height('100%')
