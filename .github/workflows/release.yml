@@ -220,6 +220,9 @@ jobs:
     name: HarmonyOS HAP
     needs: build-web
     runs-on: ubuntu-latest
+    env:
+      # 手动触发时用输入的 tag，tag 触发时用 ref 名
+      PRISM_TAG: ${{ github.event.inputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -306,6 +309,17 @@ jobs:
           # 直接用 node 调用包装器：git 不保留可执行位，./hvigorw 会被拒绝执行。
           # tee 保存完整日志，便于事后排查（不要用 tail 截断，错误信息常在末尾）。
           node ./hvigorw.mjs assembleHap --mode module -p product=default -p buildMode=release --no-daemon --stacktrace 2>&1 | tee /tmp/hvigor.log
+      - name: 重命名 HAP
+        run: |
+          # hvigor 产出的文件名带工程名，统一改成与其它平台一致的命名。
+          VERSION="${PRISM_TAG:-${GITHUB_REF_NAME#v}}"
+          VERSION="${VERSION#v}"
+          cd apps/harmony/entry/build/default/outputs/default
+          for f in *.hap; do
+            [ -e "$f" ] || continue
+            mv "$f" "Prism-${VERSION}-HarmonyOS.hap"
+          done
+          ls -la
       - name: 上传 HAP
         uses: actions/upload-artifact@v4
         with:
