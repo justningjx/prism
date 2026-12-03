@@ -210,7 +210,8 @@ apps/web/               React UI（四端共用同一套）
 apps/desktop/           Electron 宿主：主进程代理 HTTP、钥匙串加密
 apps/mobile/            Capacitor 宿主：原生 HTTP 插件绕过 CORS
 apps/harmony/           ArkTS 宿主：ArkWeb + JavaScriptProxy 注入原生能力
-website/                官网
+website/                官网源码（唯一维护处）
+docs/                   GitHub Pages 的发布目录，由 scripts/sync-website.mjs 从 website/ 同步
 ```
 
 四端共用一套 UI，差异只在**宿主桥接层**（`PrismHost`）：
