@@ -20,20 +20,37 @@ interface PrismRequestPayload {
 /**
  * 回传给 Web 侧的响应描述。
  */
-interface PrismResponsePayload {
+class PrismResponsePayload {
   status: number;
   ok: boolean;
   headers: Record<string, string>;
   body: string;
+
+  constructor(status: number, ok: boolean, headers: Record<string, string>, body: string) {
+    this.status = status;
+    this.ok = ok;
+    this.headers = headers;
+    this.body = body;
+  }
 }
 
 /**
  * 错误响应体。
  */
-interface PrismErrorBody {
-  error: {
-    message: string;
-  };
+class PrismErrorDetail {
+  message: string;
+
+  constructor(message: string) {
+    this.message = message;
+  }
+}
+
+class PrismErrorBody {
+  error: PrismErrorDetail;
+
+  constructor(detail: PrismErrorDetail) {
+    this.error = detail;
+  }
 }
 
 /**
@@ -81,12 +98,12 @@ class PrismNativeBridge {
         const response: http.HttpResponse = await task.request(parsed.url, options);
         const bodyText: string =
           typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
-        const out: PrismResponsePayload = {
-          status: response.responseCode,
-          ok: response.responseCode >= 200 && response.responseCode < 300,
-          headers: response.header as Record<string, string>,
-          body: bodyText,
-        };
+        const out: PrismResponsePayload = new PrismResponsePayload(
+          response.responseCode,
+          response.responseCode >= 200 && response.responseCode < 300,
+          response.header as Record<string, string>,
+          bodyText,
+        );
         return JSON.stringify(out);
       } finally {
         task.destroy();
@@ -94,12 +111,12 @@ class PrismNativeBridge {
     } catch (err) {
       const e = err as BusinessError;
       hilog.error(0x0000, TAG, 'bridge request failed: %{public}s', e.message);
-      const failed: PrismResponsePayload = {
-        status: 0,
-        ok: false,
-        headers: {},
-        body: JSON.stringify(this.buildErrorBody(e.message)),
-      };
+      const failed: PrismResponsePayload = new PrismResponsePayload(
+        0,
+        false,
+        {},
+        JSON.stringify(this.buildErrorBody(e.message)),
+      );
       return JSON.stringify(failed);
     }
   }
@@ -108,8 +125,7 @@ class PrismNativeBridge {
    * 构造错误响应体。
    */
   public buildErrorBody(message: string): PrismErrorBody {
-    const body: PrismErrorBody = { error: { message: message } };
-    return body;
+    return new PrismErrorBody(new PrismErrorDetail(message));
   }
 
   /**
