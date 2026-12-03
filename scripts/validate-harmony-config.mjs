@@ -28,10 +28,32 @@ function parseJson5(text) {
   return JSON.parse(stripped);
 }
 
+/**
+ * 载入 schema。
+ *
+ * hvigor 的包在 npm workspaces 里可能被提升到仓库根，也可能在
+ * apps/harmony/node_modules 下（取决于安装方式），所以多找几处。
+ *
+ * 找不到时直接抛错而不是返回 null —— 否则校验会在没有 schema 的情况下
+ * 静默跳过，报告"全部通过"，那是假绿灯。
+ */
 function loadSchema(file) {
-  const p = path.join(schemaDir, file);
-  if (!fs.existsSync(p)) return null;
-  return JSON.parse(fs.readFileSync(p, "utf-8"));
+  const candidates = [
+    path.join(schemaDir, file),
+    path.join(
+      harmonyDir,
+      "node_modules/@ohos/hvigor-ohos-plugin/res/schemas",
+      file,
+    ),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf-8"));
+  }
+  throw new Error(
+    `找不到 schema: ${file}\n` +
+      `已查找:\n  ${candidates.join("\n  ")}\n` +
+      `请先安装 hvigor：npm install --no-save @ohos/hvigor-ohos-plugin@<版本>`,
+  );
 }
 
 /**
@@ -131,11 +153,20 @@ const checks = [
 let totalErrors = 0;
 
 for (const check of checks) {
+  try {
+    validateOne(check);
+  } catch (err) {
+    console.log(`✗ ${check.file} 校验失败: ${err.message}`);
+    totalErrors++;
+  }
+}
+
+function validateOne(check) {
   const filePath = path.join(harmonyDir, check.file);
   if (!fs.existsSync(filePath)) {
     console.log(`✗ ${check.file} 不存在`);
     totalErrors++;
-    continue;
+    return;
   }
 
   let data;
@@ -144,7 +175,7 @@ for (const check of checks) {
   } catch (err) {
     console.log(`✗ ${check.file} 解析失败: ${err.message}`);
     totalErrors++;
-    continue;
+    return;
   }
 
   if (!check.schema) {
@@ -175,14 +206,11 @@ for (const check of checks) {
       for (const e of issues) console.log(`    - ${e}`);
       totalErrors += issues.length;
     }
-    continue;
+    return;
   }
 
+  // loadSchema 在找不到 schema 时会抛错，避免"静默跳过 → 假绿灯"。
   const schema = loadSchema(check.schema);
-  if (!schema) {
-    console.log(`? ${check.file} 找不到 schema（${check.schema}）`);
-    continue;
-  }
 
   const errors = validate(schema, data);
   if (errors.length === 0) {

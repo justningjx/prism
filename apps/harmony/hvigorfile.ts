@@ -20,7 +20,10 @@ export default {
       products: [
         {
           name: 'default',
-          compatibleSdkVersion: '5.0.1(12)',
+          // compatibleSdkVersion 不在这里声明：它必须与实际安装的 SDK 版本一致，
+          // 而 SDK 版本随 CI 使用的 setup-ohos 版本变化。单一数据源是
+          // build-profile.json5 —— 由 scripts/harmony-signing.sh 读取
+          // $DEVECO_SDK_HOME/default/sdk-pkg.json 后写入。
           runtimeOS: 'HarmonyOS',
         },
       ],

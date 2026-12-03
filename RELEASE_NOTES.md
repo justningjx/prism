@@ -12,7 +12,7 @@
 | Windows | `Prism-*-Windows-x64.exe` | NSIS 安装包，含卸载与快捷方式 |
 | macOS | `Prism-*-macOS-*.dmg` | Intel 与 Apple Silicon 双架构 |
 | Android | `Prism-*-Android.apk` | 已签名，可直接安装 |
-| HarmonyOS | `Prism-*-HarmonyOS.hap` | 鸿蒙 5.0 (API 12) |
+| HarmonyOS | `Prism-*-HarmonyOS.hap` | 鸿蒙 6.1 (API 24)，未签名 |
 
 ## 模型覆盖
 

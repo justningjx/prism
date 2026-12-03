@@ -25,7 +25,7 @@
   - Windows：NSIS 安装包（x64）
   - macOS：DMG（Apple Silicon 与 Intel 双架构）与 ZIP
   - Android：已签名 APK
-  - HarmonyOS：HAP（ArkTS + ArkWeb，API 12）
+  - HarmonyOS：HAP（ArkTS + ArkWeb，HarmonyOS 6.1 / API 24）
 
 - **技能系统**
   - 兼容 aeon 的 `SKILL.md` 格式：YAML frontmatter + 提示词正文

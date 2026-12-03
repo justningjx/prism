@@ -56,6 +56,24 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 安装 hvigor（提供官方 schema）
+        # schema 来自 @ohos/hvigor-ohos-plugin 的 res/schemas 目录，
+        # 必须先装上它，校验脚本才有 schema 可用。
+        # 版本从 apps/harmony/oh-package.json5 读取，与实际构建保持一致。
+        run: |
+          HVIGOR_VERSION=$(python3 -c "
+          import json, re
+          text = open('apps/harmony/oh-package.json5', encoding='utf-8').read()
+          m = re.search(r'\"@ohos/hvigor-ohos-plugin\":\s*\"([^\"]+)\"', text)
+          print(m.group(1) if m else '')
+          ")
+          if [ -z "$HVIGOR_VERSION" ]; then
+            echo "::error::无法从 apps/harmony/oh-package.json5 解析 hvigor-ohos-plugin 版本"
+            exit 1
+          fi
+          echo "安装 @ohos/hvigor-ohos-plugin@$HVIGOR_VERSION"
+          npm install --no-save --no-audit --no-fund \
+            "@ohos/hvigor-ohos-plugin@$HVIGOR_VERSION"
       - name: 用官方 schema 校验鸿蒙配置
         # hvigor 的 schema 校验失败时只说 "Schema validate failed"，
         # 这里提前用同一份 schema 在本地校验，问题能直接定位到字段。
