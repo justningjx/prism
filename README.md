@@ -148,9 +148,9 @@
 | 平台 | 文件名 | 安装 |
 |---|---|---|
 | Windows | `Prism-0.1.0-Windows-x64.exe` | 双击安装（NSIS） |
-| macOS | `Prism-0.1.0-macos-arm64.dmg` | 拖入「应用程序」 |
+| macOS | `Prism-0.1.0-macOS-arm64.dmg`（或 x64） | 拖入「应用程序」 |
 | Android | `Prism-0.1.0-Android.apk` | 直接安装 |
-| HarmonyOS | `Prism-0.1.0-HarmonyOS.hap` | `hdc install` |
+| HarmonyOS | `Prism-0.1.0-HarmonyOS.hap` | `hdc install`（未签名，需开发者模式） |
 
 > macOS 未做公证，首次打开若提示「无法验证开发者」，
 > 在「系统设置 → 隐私与安全性」中点「仍要打开」即可。
