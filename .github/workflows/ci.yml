@@ -56,13 +56,19 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 配置 npm 镜像
+        # @ohos/* 的包只在华为的 registry 上，npmjs 上没有。
+        # 公共依赖（如 @zip.js/zip.js）华为源里又缺失，所以两个源都配上。
+        run: |
+          npm config set registry https://registry.npmjs.org/
+          npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
       - name: 安装 hvigor（提供官方 schema）
         # schema 来自 @ohos/hvigor-ohos-plugin 的 res/schemas 目录，
         # 必须先装上它，校验脚本才有 schema 可用。
         # 版本从 apps/harmony/oh-package.json5 读取，与实际构建保持一致。
         run: |
           HVIGOR_VERSION=$(python3 -c "
-          import json, re
+          import re
           text = open('apps/harmony/oh-package.json5', encoding='utf-8').read()
           m = re.search(r'\"@ohos/hvigor-ohos-plugin\":\s*\"([^\"]+)\"', text)
           print(m.group(1) if m else '')
