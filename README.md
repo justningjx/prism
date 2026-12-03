@@ -235,9 +235,9 @@ docs/                   GitHub Pages 的发布目录，由 scripts/sync-website.
 
 | 工作流 | 触发 | 作用 |
 |---|---|---|
-| `ci.yml` | push / PR 到 main | 类型检查、单元测试、构建校验、provider 注册表新鲜度校验 |
+| `ci.yml` | push / PR 到 main | 类型检查、单元测试、桌面端构建校验、鸿蒙配置 schema 校验、provider 注册表新鲜度校验 |
 | `release.yml` | 打 tag 或手动触发 | 在 ubuntu / windows / macOS runner 上并行构建四端产物，统一上传到 Releases |
-| `deploy-website.yml` | 官网目录变更 | 把 `docs/` 部署到 GitHub Pages |
+| `deploy-website.yml` | 官网或注册表变更 | 重新生成官网数据后部署到 GitHub Pages |
 
 Release 工作流的六个 job：
 
@@ -251,13 +251,23 @@ build-web ──┬──> build-windows  ──┐
 几个值得知道的实现细节：
 
 - **provider 注册表是生成的**，不是手写的。`scripts/generate-providers.py` 从
-  [models.dev](https://models.dev/) 拉取数据，CI 会检查生成结果是否与上游一致，
-  不一致就直接失败 —— 这样模型清单不会悄悄过期。
+  [models.dev](https://models.dev/) 拉取数据，生成结果提交进仓库。
+  CI 用仓库里的数据快照重新生成一遍并比对 —— 快照入库让校验是确定性的，
+  不依赖网络，上游数据每天变化也不会让 CI 天天变红。
+  想更新模型清单：`python3 scripts/generate-providers.py --refresh`
 - **桌面端不依赖 `.bin` 链接**。npm workspaces 会把 electron-builder 提升到仓库根，
   子目录里 `.bin/electron-builder` 未必有链接，因此用 `build-electron.mjs`
   直接调 CLI。
 - **鸿蒙的 hvigor 没有 bin 字段**，入口是包内的 `bin/hvigor.js`，
   工程里自带 `apps/harmony/hvigorw.mjs` 包装它。
+- **官网数据是生成的，不是手写的**。`scripts/generate-website-models.mjs` 从
+  packages/core 的 provider 注册表生成厂商清单与统计数字，并同步 index.html 里
+  `data-stat` 占位符的初始值（JS 执行前就能看到正确数字）。
+  `scripts/sync-website.mjs` 负责把 website/ 同步到 docs/。
+  部署工作流会在部署前重新跑一遍这两个脚本，所以官网永远与注册表一致。
+- **校验工具在依赖缺失时必须硬失败**。`scripts/validate-harmony-config.mjs`
+  找不到 hvigor 的 schema 会直接报错退出，而不是静默跳过 ——
+  后者会让 CI 显示"全部通过"，但其实一行 schema 校验都没跑。
 - **四端的 Web UI 是同一份构建产物**，桌面端落到 `apps/desktop/renderer`，
   安卓落到 `assets/public`，鸿蒙落到 `rawfile`。
 

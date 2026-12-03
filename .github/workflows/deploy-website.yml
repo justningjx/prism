@@ -6,6 +6,9 @@ on:
     paths:
       - "website/**"
       - "docs/**"
+      - "packages/core/src/data/providers.generated.ts"
+      - "scripts/generate-website-models.mjs"
+      - "scripts/sync-website.mjs"
       - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
@@ -27,6 +30,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 从 provider 注册表重新生成官网数据
+        # 官网的厂商清单、模型数与统计数字都从 packages/core 的注册表生成。
+        # 在部署时重新生成一遍，官网就永远与注册表一致 ——
+        # 不需要谁记得手动跑一次生成脚本。
+        run: |
+          node scripts/generate-website-models.mjs
+          node scripts/sync-website.mjs
 
       - name: 配置 Pages
         uses: actions/configure-pages@v5
