@@ -44,6 +44,18 @@ jobs:
             exit 1
           fi
           echo "provider 注册表是最新的"
+      - name: 校验官网数据与注册表一致
+        run: |
+          # 官网的厂商清单与统计数字由 provider 注册表生成。
+          # 改了注册表却忘了重生成官网，官网就会显示过时的数字。
+          node scripts/generate-website-models.mjs
+          node scripts/sync-website.mjs
+          if ! git diff --quiet -- website/ docs/; then
+            echo "::error::官网数据与 provider 注册表不一致，请运行 node scripts/generate-website-models.mjs && node scripts/sync-website.mjs 后提交"
+            git diff --stat -- website/ docs/
+            exit 1
+          fi
+          echo "官网数据是最新的"
 
   validate-harmony:
     name: 鸿蒙工程配置校验
