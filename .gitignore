@@ -22,6 +22,9 @@ apps/mobile/android/local.properties
 apps/mobile/android/app/release/
 apps/mobile/dist/
 
+# 模型数据快照（入库，保证 CI 校验确定性）
+!scripts/.models.dev.cache.json.gz
+
 # HarmonyOS
 apps/harmony/**/build/
 apps/harmony/**/.hvigor/
@@ -35,4 +38,3 @@ apps/harmony/entry/build/
 website/dist/
 website/.vitepress/dist/
 website/.vitepress/cache/
-scripts/.models.dev.cache.json

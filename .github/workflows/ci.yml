@@ -35,9 +35,11 @@ jobs:
         run: npm --workspace @prism/web run build
       - name: 校验 provider 注册表是最新的
         run: |
+          # 用仓库里的缓存数据重新生成，保证结果确定（不依赖网络）。
+          # 想更新模型清单时：python3 scripts/generate-providers.py --refresh && git commit -am "chore: 更新模型目录"
           python3 scripts/generate-providers.py
           if ! git diff --quiet -- packages/core/src/data/providers.generated.ts; then
-            echo "::error::provider 注册表已过期，请运行 python3 scripts/generate-providers.py 并提交"
+            echo "::error::provider 注册表与仓库里的模型数据不一致，请运行 python3 scripts/generate-providers.py 并提交"
             git diff --stat -- packages/core/src/data/providers.generated.ts
             exit 1
           fi
@@ -75,8 +77,8 @@ jobs:
       - name: 构建 Web
         run: npm --workspace @prism/web run build
       - name: 构建 Electron 产物
-        run: |
-          npm --workspace prism-desktop run build:renderer
-          npx electron-builder --linux --dir --publish never
+        # 用 workspace 脚本而不是直接调 electron-builder：
+        # 后者会以仓库根的 package.json 为准，找不到入口文件。
+        run: npm --workspace prism-desktop run build:electron
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

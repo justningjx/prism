@@ -7,6 +7,7 @@ Source of truth:
 
 Run:  python3 scripts/generate-providers.py
 """
+import gzip
 import json
 import os
 import sys
@@ -15,6 +16,13 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "packages", "core", "src", "data", "providers.generated.ts")
 MODELS_DEV = "https://models.dev/api.json"
+# 模型数据快照（gzip 压缩后入库）。
+#
+# 为什么要入库：models.dev 的数据每天都在变，如果 CI 每次联网重新生成，
+# 校验会因为上游更新而天天失败；反过来，模型清单又会悄悄过期。
+# 折中办法是把快照放进仓库 —— CI 用它做确定性校验，
+# 想更新时显式跑 --refresh 并提交。
+CACHE = os.path.join(ROOT, "scripts", ".models.dev.cache.json.gz")
 
 # --- provider id -> (region, display name, baseUrl override, env vars, note) ---
 # region: "global" | "cn" | "local"
@@ -83,20 +91,25 @@ DIALECT_OVERRIDE = {
 }
 
 
-def fetch_models_dev(cache_path):
-    if os.path.exists(cache_path):
-        with open(cache_path, encoding="utf-8") as fh:
-            return json.load(fh)
-    with urllib.request.urlopen(MODELS_DEV, timeout=120) as resp:
-        data = json.load(resp)
-    with open(cache_path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh)
-    return data
+def fetch_models_dev(cache_path, refresh=False):
+    """读取模型数据快照。
+
+    refresh=False（默认）：用仓库里的压缩快照，结果确定，不依赖网络。
+    refresh=True：从 models.dev 拉最新数据并更新快照。
+    """
+    if refresh or not os.path.exists(cache_path):
+        print("从 models.dev 拉取最新数据…")
+        with urllib.request.urlopen(MODELS_DEV, timeout=120) as resp:
+            data = json.load(resp)
+        with gzip.open(cache_path, "wt", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False)
+        return data
+    with gzip.open(cache_path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def main():
-    cache = os.path.join(ROOT, "scripts", ".models.dev.cache.json")
-    dev = fetch_models_dev(cache)
+    dev = fetch_models_dev(CACHE, refresh="--refresh" in sys.argv)
 
     # models.dev 未收录的厂商：给出常见的起始模型，用户仍可在界面里自行追加。
     FALLBACK_MODELS = {
