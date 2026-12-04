@@ -329,11 +329,57 @@ jobs:
           if-no-files-found: error
 
   # ---------- 汇总发布 ----------
+  build-linux:
+    name: Linux 安装包
+    needs: build-web
+    runs-on: ubuntu-latest
+    env:
+      # 手动触发时用输入的 tag，tag 触发时用 ref 名
+      PRISM_TAG: ${{ github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 准备 arm64 交叉编译环境
+        # arm64 的 Electron 用 QEMU 用户态模拟跑 —— electron-builder 需要它来
+        # 解包 arm64 的 app.asar 并重写可执行文件。
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+          docker run --privileged --rm tonistiigi/binfmt --install all
+          sudo systemctl restart docker
+      - name: 构建 Linux 产物
+        run: npm --workspace prism-desktop run build:electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 上传 Linux 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-linux
+          path: |
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+          retention-days: 7
+          if-no-files-found: error
+
   publish:
     name: 发布到 Releases
     needs:
       - build-windows
       - build-macos
+      - build-linux
       - build-android
       - build-harmony
     runs-on: ubuntu-latest
@@ -350,7 +396,7 @@ jobs:
       - name: 整理产物
         run: |
           mkdir -p release-assets
-          find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.apk" -o -name "*.hap" \) \
+          find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.apk" -o -name "*.hap" -o -name "*.AppImage" -o -name "*.deb" \) \
             -exec cp {} release-assets/ \;
           ls -la release-assets/
       - name: 创建 Release

@@ -49,17 +49,6 @@ code {
 
 img { max-width: 100%; }
 
-/* 顶部光晕 */
-.glow {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(760px 420px at 22% -8%, rgba(124, 108, 255, 0.16), transparent 65%),
-    radial-gradient(620px 380px at 88% 4%, rgba(77, 171, 247, 0.11), transparent 62%);
-}
-
 main, header, footer { position: relative; z-index: 1; }
 
 /* ---------- 导航 ---------- */
@@ -647,4 +636,223 @@ footer { border-top: 1px solid var(--border); background: var(--bg-2); }
 .model-col li .fb.trial {
   background: rgba(124, 108, 255, 0.14);
   color: var(--accent);
+}
+
+/* ============================================================
+   动态银河系背景
+   ============================================================ */
+
+/* 银河层：固定在视口底部，滚动时内容浮在它上面 */
+.galaxy-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 8%, rgba(99, 102, 241, 0.20) 0%, transparent 58%),
+    radial-gradient(ellipse 90% 70% at 18% 92%, rgba(236, 72, 153, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 80% 60% at 88% 78%, rgba(34, 211, 238, 0.10) 0%, transparent 60%),
+    radial-gradient(ellipse 140% 100% at 50% 50%, rgba(17, 19, 42, 0.0) 30%, rgba(8, 9, 13, 0.75) 100%),
+    linear-gradient(135deg, #1f2540 0%, #11132a 42%, #08090d 100%);
+}
+
+#galaxy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 轨道：慢速旋转的细环，呼应「旋转轨道 + 核心」的意象 */
+.galaxy-orbits {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(760px, 88vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.galaxy-orbits i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+}
+
+/* 第一环：靛蓝 → 透明 */
+.galaxy-orbits i:nth-child(1) {
+  border-top-color: rgba(129, 140, 248, 0.55);
+  border-right-color: rgba(129, 140, 248, 0.16);
+  animation: prismOrbit 34s linear infinite;
+}
+
+/* 第二环：反向，粉紫 */
+.galaxy-orbits i:nth-child(2) {
+  inset: 13%;
+  border-bottom-color: rgba(236, 72, 153, 0.45);
+  border-left-color: rgba(236, 72, 153, 0.14);
+  animation: prismOrbit 48s linear infinite reverse;
+}
+
+/* 第三环：青色点缀 */
+.galaxy-orbits i:nth-child(3) {
+  inset: 26%;
+  border-top-color: rgba(34, 211, 238, 0.35);
+  border-left-color: rgba(34, 211, 238, 0.10);
+  animation: prismOrbit 62s linear infinite;
+}
+
+@keyframes prismOrbit {
+  to { transform: rotate(360deg); }
+}
+
+/* 中心的星云核 */
+.galaxy-core {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(260px, 34vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(129, 140, 248, 0.28) 0%,
+    rgba(236, 72, 153, 0.14) 38%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  animation: prismCorePulse 9s ease-in-out infinite;
+}
+
+@keyframes prismCorePulse {
+  0%, 100% { opacity: 0.75; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+/* 页面主体浮在银河之上 */
+.galaxy-layer + * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 减弱动效偏好时停止所有动画 */
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-orbits i,
+  .galaxy-core {
+    animation: none !important;
+  }
+  #galaxy { display: none; }
+  .galaxy-layer {
+    background:
+      radial-gradient(ellipse 120% 80% at 50% 8%, rgba(99, 102, 241, 0.20) 0%, transparent 58%),
+      radial-gradient(ellipse 90% 70% at 18% 92%, rgba(236, 72, 153, 0.16) 0%, transparent 62%),
+      linear-gradient(135deg, #1f2540 0%, #11132a 42%, #08090d 100%);
+  }
+}
+
+/* ---------- 下载变体（每个架构一个直链） ---------- */
+.dl-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.dl-variant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12.5px;
+  transition: border-color 0.16s, background 0.16s, transform 0.16s;
+}
+
+.dl-variant:hover {
+  text-decoration: none;
+  border-color: var(--accent);
+  background: rgba(124, 108, 255, 0.10);
+  transform: translateX(2px);
+}
+
+.dl-variant-label {
+  font-weight: 650;
+  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: rgba(124, 108, 255, 0.16);
+  color: var(--accent-2);
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.dl-variant-file {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.dl-variant-size {
+  font-size: 11px;
+  color: var(--faint);
+  font-family: var(--mono);
+  flex: 0 0 auto;
+}
+
+.dl-variant-arrow {
+  color: var(--accent-2);
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+/* 该架构暂时没有产物 */
+.dl-variant.missing {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.dl-variant.missing:hover {
+  transform: none;
+  border-color: var(--border);
+  background: var(--panel-2);
+}
+
+.dl-variant.fallback .dl-variant-arrow {
+  color: var(--faint);
+}
+
+.dl-foot-note {
+  margin: 22px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+  line-height: 1.75;
+}
+
+/* 下载卡片改成 flex 布局后不再整块可点，箭头去掉 */
+.dl .dl-arrow { display: none; }
+
+/* 平台卡片本身不可点 —— 里面每个架构才是独立的下载链接 */
+.dl {
+  cursor: default;
+}
+.dl:hover {
+  transform: none;
+  border-color: var(--border);
+  background: var(--panel);
 }
