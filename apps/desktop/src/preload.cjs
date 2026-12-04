@@ -26,6 +26,16 @@ const host = {
     return ipcRenderer.invoke("prism:list-skills");
   },
 
+  /**
+   * 按名字读取环境变量里的密钥。
+   *
+   * 主进程会校验变量名（只放行 *_API_KEY / *_TOKEN / *_KEY 这类
+   * 明显是凭据的名字，以及注册表登记过的），不会把整个环境暴露出来。
+   */
+  async readEnv(name) {
+    return ipcRenderer.invoke("prism:read-env", name);
+  },
+
   async openExternal(url) {
     return ipcRenderer.invoke("prism:open-external", url);
   },

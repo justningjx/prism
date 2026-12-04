@@ -32,6 +32,13 @@ export interface PrismHost {
   listSkills(): Promise<Array<{ id: string; raw: string }>>;
   /** 打开外部链接。 */
   openExternal(url: string): Promise<void>;
+  /**
+   * 按名字读取环境变量里的密钥。
+   *
+   * 只有桌面端实现 —— 移动端与浏览器没有这个概念。
+   * 宿主必须自行校验变量名，不要把整个环境暴露给 Web 层。
+   */
+  readEnv?(name: string): Promise<string | undefined>;
 }
 
 declare global {

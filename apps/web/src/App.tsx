@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChatClient,
+  detectLocalServices,
   findCredential,
   listProviders,
   mergeSettings,
+  requiresAuth,
   runSwarm,
+  suggestEnvVars,
   type ChatChunk,
   type Message,
   type PrismSettings,
@@ -12,6 +15,7 @@ import {
 import { resolveHost, type PrismHost } from "./host";
 import { loadSettings, saveSettings } from "./settings";
 import { MessageList } from "./components/MessageList";
+import { Onboarding } from "./components/Onboarding";
 import { ModelPicker } from "./components/ModelPicker";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SwarmView, publishSwarmResult } from "./components/SwarmView";
@@ -34,11 +38,57 @@ export function App() {
   const [swarmRunning, setSwarmRunning] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
   const [host, setHost] = useState<PrismHost | null>(null);
+  // 首启引导：一个厂商都没配过时出现。引导页会自己探测本机推理服务，
+  // 所以「本机就跑着 Ollama」也算有可用配置，不必强制走引导。
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
 
   useEffect(() => {
     void resolveHost().then(setHost);
     void loadSettings().then(setSettings);
   }, []);
+
+  /**
+   * 判断要不要显示首启引导。
+   *
+   * 条件：一个厂商都没配过，且本机也没跑着推理服务。
+   * 后半个条件很重要 —— 用户装了 Ollama 的话，引导页对他是有用的
+   * （告诉他服务已就绪），但如果他已经配好了，就不该再打扰。
+   */
+  useEffect(() => {
+    if (!host || onboardingChecked) return;
+    let cancelled = false;
+    void (async () => {
+      const loaded = await loadSettings();
+      if (cancelled) return;
+      if (loaded.credentials.length > 0) {
+        setOnboardingChecked(true);
+        return;
+      }
+      // 本机有推理服务就说明用户已经就绪，不必打断
+      try {
+        const services = await detectLocalServices((req) => host.request(req), 800);
+        if (!cancelled && services.length === 0) {
+          setShowOnboarding(true);
+        }
+      } catch {
+        // 探测失败不阻塞使用
+      } finally {
+        if (!cancelled) setOnboardingChecked(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [host, onboardingChecked]);
+
+  /**
+   * 环境变量缓存。
+   *
+   * 读取是异步的（要过 IPC），而 ChatClient 的 getEnv 是同步的，
+   * 所以启动时把注册表里登记过的变量一次性读出来缓存起来。
+   */
+  const envCache = useMemo(() => new Map<string, string>(), [host, settings]);
 
   const client = useMemo(
     () =>
@@ -46,8 +96,45 @@ export function App() {
         send: (req) => host?.request(req) ?? Promise.reject(new Error("宿主尚未就绪")),
         getApiKey: (pid) => findCredential(settings, pid)?.apiKey,
         getBaseUrl: (pid) => findCredential(settings, pid)?.baseUrl,
+        // 环境变量兜底：用户在设置里填了密钥就用填的，
+        // 没填就回退到宿主提供的环境变量（桌面端可用）。
+        // 这样设置面板里「或设置环境变量 OPENAI_API_KEY」的提示才是真的。
+        getEnv: host?.readEnv ? (name: string) => envCache.get(name) : undefined,
       }),
-    [host, settings],
+    [host, settings, envCache],
+  );
+
+  useEffect(() => {
+    if (!host?.readEnv) return;
+    let cancelled = false;
+    void (async () => {
+      const names = new Set<string>();
+      for (const p of listProviders()) {
+        for (const n of p.env) names.add(n);
+      }
+      const entries = await Promise.all(
+        [...names].map(async (n) => [n, await host.readEnv!(n)] as const),
+      );
+      if (cancelled) return;
+      for (const [n, v] of entries) {
+        if (v) envCache.set(n, v);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [host, envCache]);
+
+  /** 某个 provider 在环境变量里是否已经有密钥。 */
+  const providerEnvValue = useCallback(
+    (pid: string): string | undefined => {
+      for (const name of suggestEnvVars(pid)) {
+        const v = envCache.get(name);
+        if (v) return v;
+      }
+      return undefined;
+    },
+    [envCache],
   );
 
   const updateSettings = useCallback((next: PrismSettings) => {
@@ -64,7 +151,11 @@ export function App() {
     const text = input.trim();
     if (!text || busy) return;
     const cred = findCredential(settings, providerId);
-    if (!cred?.apiKey) {
+    // 本地推理（Ollama / LM Studio 等）不需要密钥 —— 别拦着用户。
+    // 自建网关（auth=optional）也允许匿名访问。
+    const needsKey = requiresAuth(providerId);
+    const hasKey = Boolean(cred?.apiKey) || Boolean(providerEnvValue(providerId));
+    if (needsKey && !hasKey) {
       setError(`尚未配置「${providerMeta?.name ?? providerId}」的 API Key，请在右侧「设置」中填写。`);
       setInspectorTab("settings");
       setShowInspector(true);
@@ -182,6 +273,20 @@ export function App() {
 
   return (
     <div className={`app ${showInspector ? "show-inspector" : ""}`}>
+      {/* 首启引导：只在还没配过任何厂商时出现 */}
+      {showOnboarding && (
+        <Onboarding
+          host={host}
+          configuredCount={settings.credentials.length}
+          onPick={(pid, model) => {
+            setProviderId(pid);
+            if (model) setModel(model);
+            setShowOnboarding(false);
+            setView("chat");
+          }}
+          onSkip={() => setShowOnboarding(false)}
+        />
+      )}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark" />

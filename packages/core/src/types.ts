@@ -23,6 +23,17 @@ export interface ModelInfo {
   toolCall?: boolean;
 }
 
+/**
+ * 厂商的鉴权方式。
+ *
+ * - `none`：不需要密钥。本地推理（Ollama / LM Studio / LocalAI / vLLM）属于这一类 ——
+ *   它们跑在用户自己的机器上，本来就没有"账号"这回事。历史上注册表给它们也标了
+ *   `OLLAMA_API_KEY` 之类的环境变量，把唯一零成本的上手路径堵死了。
+ * - `optional`：密钥可选。多数自建网关允许匿名访问，填了也能用。
+ * - `required`：必须提供密钥。
+ */
+export type AuthMode = "none" | "optional" | "required";
+
 export interface ProviderDefinition {
   id: string;
   name: string;
@@ -33,6 +44,16 @@ export interface ProviderDefinition {
   env: string[];
   note?: string;
   dialect: Dialect;
+  /** 鉴权方式。默认 `required`（旧数据没有这个字段时按必填处理）。 */
+  auth?: AuthMode;
+  /**
+   * 是否提供免费额度或完全免费。
+   *
+   * 两种「免费」性质不同，界面上要分开说：
+   * - `local`：本地推理，零成本零门槛，装好即用
+   * - `trial`：云厂商赠送额度，需要注册拿密钥，有额度上限
+   */
+  free?: "local" | "trial";
   models: ModelInfo[];
 }
 

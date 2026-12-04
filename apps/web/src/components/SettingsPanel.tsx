@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   findCredential,
   getProvider,
   upsertCredential,
   type PrismSettings,
 } from "@prism/core";
-import { listProviders } from "@prism/core";
+import { listProviders, type ProviderDefinition } from "@prism/core";
 
 interface Props {
   settings: PrismSettings;
@@ -30,7 +30,18 @@ export function SettingsPanel({ settings, onChange, onTest }: Props) {
   const [status, setStatus] = useState<Record<string, string>>({});
   const [testing, setTesting] = useState<string | null>(null);
 
-  const providers = listProviders();
+  const providers = useMemo(() => {
+    // 排序：先本地推理（零成本、免密钥），再是有免费模型的云厂商，
+    // 最后是需要付费的。用户最省事的选项应该排在最上面。
+    const rank = (p: ProviderDefinition) => {
+      if (p.free === "local") return 0;
+      if (p.free === "trial") return 1;
+      return 2;
+    };
+    return [...listProviders()].sort(
+      (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
+    );
+  }, []);
 
   useEffect(() => {
     const next: Record<string, { apiKey: string; baseUrl: string }> = {};
@@ -97,6 +108,9 @@ export function SettingsPanel({ settings, onChange, onTest }: Props) {
           {providers.map((p) => {
             const d = drafts[p.id] ?? { apiKey: "", baseUrl: p.baseUrl };
             const st = status[p.id];
+            // 本地推理不需要密钥 —— 展示成「无需密钥」而不是一个空输入框
+            const keyless = (p.auth ?? "required") === "none";
+            const optional = p.auth === "optional";
             return (
               <div key={p.id} className="provider-card">
                 <div className="provider-head">
@@ -104,19 +118,27 @@ export function SettingsPanel({ settings, onChange, onTest }: Props) {
                   <span className={`provider-region ${p.region}`}>
                     {p.region === "global" ? "海外" : p.region === "cn" ? "国产" : "本地"}
                   </span>
+                  {p.free === "local" && <span className="provider-badge free">零成本</span>}
+                  {p.free === "trial" && <span className="provider-badge trial">有免费模型</span>}
                 </div>
                 <div className="provider-body">
-                  <div className="field">
-                    <label>API Key</label>
-                    <input
-                      type="password"
-                      value={d.apiKey}
-                      placeholder={p.env[0] ? `或设置环境变量 ${p.env[0]}` : "sk-..."}
-                      onChange={(e) =>
-                        setDrafts((s) => ({ ...s, [p.id]: { ...d, apiKey: e.target.value } }))
-                      }
-                    />
-                  </div>
+                  {keyless ? (
+                    <p className="hint" style={{ marginTop: 0 }}>
+                      本地推理，不需要 API Key。只要服务在跑（默认 {p.baseUrl}），直接就能用。
+                    </p>
+                  ) : (
+                    <div className="field">
+                      <label>API Key{optional && "（可选）"}</label>
+                      <input
+                        type="password"
+                        value={d.apiKey}
+                        placeholder={p.env[0] ? `或设置环境变量 ${p.env[0]}` : "sk-..."}
+                        onChange={(e) =>
+                          setDrafts((s) => ({ ...s, [p.id]: { ...d, apiKey: e.target.value } }))
+                        }
+                      />
+                    </div>
+                  )}
                   <div className="field">
                     <label>Base URL</label>
                     <input

@@ -674,3 +674,231 @@
     padding: 10px 14px 14px;
   }
 }
+
+/* ---------- 免费 / 免密钥徽章 ---------- */
+.provider-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* 零成本：本地推理，完全不需要密钥 */
+.provider-badge.free {
+  background: rgba(81, 207, 102, 0.18);
+  color: var(--local);
+}
+
+/* 有免费模型：用该厂商的密钥调用这些模型不消耗额度 */
+.provider-badge.trial {
+  background: rgba(160, 140, 255, 0.16);
+  color: #a08cff;
+}
+
+/* ---------- 首启引导 ---------- */
+.onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: 40px 24px 64px;
+}
+
+.onboarding-inner {
+  width: 100%;
+  max-width: 760px;
+}
+
+.onboarding-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.onboarding-title {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+}
+
+.onboarding-sub {
+  margin: 0 0 36px;
+  color: var(--text-dim);
+  font-size: 14.5px;
+  max-width: 60ch;
+}
+
+.ob-section {
+  margin-bottom: 36px;
+}
+
+.ob-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ob-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.ob-tag {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.ob-hint {
+  margin: 0 0 14px;
+  color: var(--text-dim);
+  font-size: 13.5px;
+}
+
+.ob-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ob-card {
+  text-align: left;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.ob-card.ready {
+  border-color: rgba(81, 207, 102, 0.45);
+  cursor: pointer;
+}
+
+.ob-card.ready:hover {
+  border-color: var(--local);
+  transform: translateY(-1px);
+}
+
+.ob-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ob-card-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ob-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-faint);
+}
+
+.ob-badge.ready {
+  background: rgba(81, 207, 102, 0.16);
+  color: var(--local);
+}
+
+.ob-card-meta {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.ob-card-cta {
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--local);
+}
+
+.ob-cloud {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ob-cloud-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ob-cloud-item:last-child {
+  border-bottom: none;
+}
+
+.ob-cloud-item:hover {
+  background: var(--bg-panel);
+}
+
+.ob-cloud-info {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ob-cloud-name {
+  font-weight: 560;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.ob-cloud-note {
+  font-size: 12.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-cloud-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.ob-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}

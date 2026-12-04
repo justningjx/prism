@@ -155,6 +155,60 @@
 > macOS 未做公证，首次打开若提示「无法验证开发者」，
 > 在「系统设置 → 隐私与安全性」中点「仍要打开」即可。
 
+## 快速开始
+
+棱镜不替你保管账号，也没有中转服务器 —— 但**装完就能用**有三条路，按省事程度排：
+
+### 1. 本机推理（零成本 · 零配置 · 不需要任何密钥）
+
+装一个本地推理服务，棱镜会自动发现它：
+
+- [Ollama](https://ollama.com) —— `ollama pull llama3.3` 之后直接可用
+- [LM Studio](https://lmstudio.ai) —— 图形界面里勾上 Local Server
+
+棱镜启动时会探测本机 `11434` / `1234` / `8080` / `8000` 这几个端口，
+发现哪个跑着就把哪个接上，**不用填 API Key**（本地推理本来就没有账号这回事）。
+
+### 2. 一条命令配置
+
+```bash
+npm run setup
+```
+
+它会做三件事：
+
+1. 探测本机跑着的推理服务，直接配好
+2. 从环境变量里捡起你已有的密钥（`OPENAI_API_KEY`、`OPENROUTER_API_KEY` 等）
+3. 列出各厂商的申请入口，交互式补一把
+
+密钥只写入 `~/.prism/settings.json`（用户目录，**在仓库之外**）。
+桌面端启动后会用系统钥匙串加密后重新落盘。
+
+想先看看有什么、不改任何配置：
+
+```bash
+npm run setup:detect
+```
+
+### 3. 用带免费额度的云厂商
+
+这些厂商提供完全免费的模型，拿一把密钥就能一直用下去：
+
+| 厂商 | 免费内容 | 申请入口 |
+|---|---|---|
+| [OpenRouter](https://openrouter.ai/keys) | 14 个完全免费的模型 | https://openrouter.ai/keys |
+| [Google Gemini](https://aistudio.google.com/apikey) | 免费层，额度很宽 | https://aistudio.google.com/apikey |
+| [Groq](https://console.groq.com/keys) | 有免费模型 | https://console.groq.com/keys |
+| [NVIDIA NIM](https://build.nvidia.com) | 27 个免费模型 | https://build.nvidia.com |
+| [硅基流动](https://cloud.siliconflow.cn/account/ak) | 5 个免费模型 | https://cloud.siliconflow.cn/account/ak |
+
+> 这张表不是手写的 —— 免费标注由 `scripts/generate-providers.py` 从
+> [models.dev](https://models.dev/) 的数据自动推导（该厂商确实有
+> 输入输出均为 0 定价的模型），所以不会过期。
+
+**环境变量也可以直接用**：桌面端启动时会读 `OPENAI_API_KEY` 之类的变量，
+不需要在界面里填。设置面板里提示的环境变量名与实际允许读取的变量是同一份清单。
+
 ## 自行构建
 
 ```bash

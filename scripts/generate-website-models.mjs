@@ -18,35 +18,93 @@ const generated = fs.readFileSync(
 );
 
 const providers = [];
-const blockRe = /\{\s*id: "([^"]+)",\s*name: "([^"]+)",\s*region: "([^"]+)",\s*baseUrl: "([^"]*)",\s*env: \[([^\]]*)\],\s*note: "([^"]*)",\s*dialect: "([^"]+)",\s*models: \[([\s\S]*?)\n    \],/g;
 
-let m;
-while ((m = blockRe.exec(generated)) !== null) {
-  const [, id, name, region, baseUrl, envRaw, note, dialect, modelsRaw] = m;
-  const modelCount = (modelsRaw.match(/\{\s*id:/g) || []).length;
+/**
+ * 解析注册表。
+ *
+ * 不写一整条正则去匹配整个 provider 块 —— 那样每加一个字段
+ * （比如 auth / free）正则就得跟着改，漏改就静默解析出 0 条。
+ * 改成两步：先切出每个 provider 的块，再逐字段取。
+ */
+const providerBlocks = generated
+  .split(/\n  \{\n/)
+  .slice(1)
+  .map((chunk) => chunk.split(/\n  \},\n/)[0]);
+
+/** 从块里取一个字符串字段。 */
+function field(block, key) {
+  const m = block.match(new RegExp(`\\b${key}: "([^"]*)"`));
+  return m ? m[1] : "";
+}
+
+/** 从块里取一个数组字段（形如 `env: ["A", "B"]`）。 */
+function arrayField(block, key) {
+  const m = block.match(new RegExp(`\\b${key}: \\[([^\\]]*)\\]`));
+  if (!m) return [];
+  return m[1]
+    .split(",")
+    .map((s) => s.trim().replace(/^"|"$/g, ""))
+    .filter(Boolean);
+}
+
+/** 取 models 数组的原始文本。 */
+function modelsRaw(block) {
+  const i = block.indexOf("models: [");
+  if (i < 0) return "";
+  const j = block.indexOf("\n    ],", i);
+  return j < 0 ? "" : block.slice(i, j);
+}
+
+for (const block of providerBlocks) {
+  const id = field(block, "id");
+  if (!id) continue;
+  const raw = modelsRaw(block);
   providers.push({
     id,
-    name,
-    region,
-    baseUrl,
-    env: envRaw
-      .split(",")
-      .map((s) => s.trim().replace(/^"|"$/g, ""))
-      .filter(Boolean),
-    note,
-    dialect,
-    modelCount,
+    name: field(block, "name"),
+    region: field(block, "region"),
+    baseUrl: field(block, "baseUrl"),
+    env: arrayField(block, "env"),
+    note: field(block, "note"),
+    dialect: field(block, "dialect"),
+    auth: field(block, "auth") || "required",
+    free: field(block, "free"),
+    modelCount: (raw.match(/\{\s*id:/g) || []).length,
   });
+}
+
+if (providers.length === 0) {
+  console.error(
+    "没能从注册表里解析出任何 provider —— 注册表格式可能变了，先修这个脚本。",
+  );
+  process.exit(1);
+}
+
+// 解析数量必须与注册表里的 provider 块数一致 ——
+// 少解析出几个的话，官网就会悄悄少显示几个厂商，比全挂掉更难发现。
+{
+  const blockCount = (generated.match(/\n  \{\n    id: "/g) || []).length;
+  if (blockCount !== providers.length) {
+    console.error(
+      `解析出 ${providers.length} 个 provider，但注册表里有 ${blockCount} 个块。\n` +
+        "注册表格式可能变了（比如字段名或缩进调整），需要更新这个脚本。",
+    );
+    process.exit(1);
+  }
 }
 
 const REGION_LABEL = { global: "海外", cn: "国产", local: "本地" };
 
 function render(list) {
   return list
-    .map(
-      (p) =>
-        `    ["${p.name}", "${p.note || p.modelCount + " 个模型"}"],`,
-    )
+    .map((p) => {
+      // 徽章：零成本（本地推理）/ 有免费模型（云厂商赠送额度）
+      let badge = "";
+      if (p.free === "local") badge = "零成本 · 免密钥";
+      else if (p.free === "trial") badge = "有免费模型";
+      const note = p.note || p.modelCount + " 个模型";
+      return `    ["${p.name}", "${note}", "${badge}"],`;
+    })
     .join("\n");
 }
 
@@ -65,7 +123,16 @@ export const REGION_LABEL = ${JSON.stringify(REGION_LABEL)};
 
 /** 全部厂商 */
 export const ALL_PROVIDERS = ${JSON.stringify(
-  providers.map((p) => ({ id: p.id, name: p.name, region: p.region, note: p.note, models: p.modelCount })),
+  providers.map((p) => ({
+    id: p.id,
+    name: p.name,
+    region: p.region,
+    note: p.note,
+    models: p.modelCount,
+    // auth: none 表示免密钥；free: local/trial 表示零成本或有免费额度
+    auth: p.auth,
+    free: p.free || undefined,
+  })),
   null,
   2,
 )};

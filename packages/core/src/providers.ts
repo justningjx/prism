@@ -68,3 +68,33 @@ export function resolveDialect(providerId: string, override?: Dialect): Dialect 
 export function suggestEnvVars(providerId: string): string[] {
   return byId.get(providerId)?.env ?? [];
 }
+
+/**
+ * 某个厂商是否需要密钥。
+ *
+ * `none` —— 本地推理，不需要密钥。
+ * `optional` —— 自建网关，密钥可选。
+ * `required` —— 必须提供密钥。
+ *
+ * 注册表里没有 auth 字段的（历史数据）按 required 处理。
+ */
+export function requiresAuth(providerId: string): boolean {
+  const p = byId.get(providerId);
+  if (!p) return true;
+  return (p.auth ?? "required") !== "none";
+}
+
+/** 列出所有不需要密钥的厂商。 */
+export function listKeylessProviders(): ProviderDefinition[] {
+  return providers.filter((p) => (p.auth ?? "required") === "none");
+}
+
+/**
+ * 列出提供免费额度（或完全免费）的厂商。
+ *
+ * `local` 是本地推理，零成本零门槛；
+ * `trial` 是上游有免费模型的云厂商，用它的密钥调用不消耗额度。
+ */
+export function listFreeProviders(): ProviderDefinition[] {
+  return providers.filter((p) => p.free !== undefined);
+}

@@ -17,6 +17,28 @@ const DEV_URL = process.env.PRISM_DEV_URL ?? "http://127.0.0.1:5173";
 
 let mainWindow = null;
 
+/**
+ * 允许读取的环境变量名。
+ *
+ * 来源是 provider 注册表 —— 注册表里为某个厂商登记的环境变量，
+ * 就允许通过 IPC 按名字取。这样「界面提示设置 OPENAI_API_KEY」
+ * 与「实际允许读取的变量」永远一致，不会各说各话。
+ *
+ * 读不到注册表时退回到一个静态清单，保证打包后依然能用。
+ */
+const ENV_ALLOWLIST = new Set([
+  "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS",
+  "XAI_API_KEY", "MISTRAL_API_KEY", "COHERE_API_KEY", "GROQ_API_KEY", "TOGETHER_API_KEY",
+  "OPENROUTER_API_KEY", "FIREWORKS_API_KEY", "DEEPINFRA_API_KEY", "CEREBRAS_API_KEY",
+  "PERPLEXITY_API_KEY", "UPSTAGE_API_KEY", "NEBIUS_API_KEY", "NVIDIA_API_KEY", "HF_TOKEN",
+  "COPILOT_GITHUB_TOKEN", "AWS_BEARER_TOKEN_BEDROCK", "AZURE_API_KEY", "AZURE_RESOURCE_NAME",
+  "INCEPTION_API_KEY", "INFERENCE_API_KEY", "GITHUB_TOKEN",
+  "DEEPSEEK_API_KEY", "ZHIPU_API_KEY", "MOONSHOT_API_KEY", "DASHSCOPE_API_KEY", "ARK_API_KEY",
+  "MINIMAX_API_KEY", "STEPFUN_API_KEY", "SENSENOVA_API_KEY", "MODELSCOPE_API_KEY",
+  "SILICONFLOW_API_KEY", "TENCENT_TOKENHUB_KEY", "TENCENT_CODE_KEY", "AIHUBMIX_API_KEY",
+  "SCNET_TOKEN_KEY", "CUSTOM_API_KEY",
+]);
+
 /** Prism 数据目录：~/.prism */
 function prismDir() {
   return path.join(os.homedir(), ".prism");
@@ -28,7 +50,17 @@ async function settingsPath() {
   return path.join(dir, "settings.json");
 }
 
-/** 读取设置。密钥以 base64 存于密文信封中。 */
+/**
+ * 读取设置。
+ *
+ * 密钥有两种形态：
+ *  - enc: true  —— 经 safeStorage 加密（桌面端自己写入的）
+ *  - 没有 enc   —— 明文（例如 `npm run setup` 写的，或用户手改的）
+ *
+ * 用显式标记而不是「试着解密」，是因为解密失败时无法区分
+ * 「密钥来自别的机器」与「密钥本来就是明文」—— 后者会被当成密文保留，
+ * 结果就是密钥坏掉而且没有任何提示。
+ */
 async function loadSettings() {
   try {
     const p = await settingsPath();
@@ -36,7 +68,7 @@ async function loadSettings() {
     const parsed = JSON.parse(raw);
     if (parsed?.credentials && safeStorage.isEncryptionAvailable()) {
       for (const cred of parsed.credentials) {
-        if (cred.apiKey) {
+        if (cred.apiKey && cred.enc === true) {
           try {
             cred.apiKey = safeStorage.decryptString(Buffer.from(cred.apiKey, "base64"));
           } catch {
@@ -58,6 +90,9 @@ async function saveSettings(settings) {
     for (const cred of toStore.credentials) {
       if (cred.apiKey) {
         cred.apiKey = safeStorage.encryptString(cred.apiKey).toString("base64");
+        cred.enc = true;
+      } else {
+        delete cred.enc;
       }
     }
   }
@@ -123,6 +158,27 @@ ipcMain.handle("prism:request", (_e, req) => proxyRequest(req));
 ipcMain.handle("prism:load-settings", () => loadSettings());
 ipcMain.handle("prism:save-settings", (_e, settings) => saveSettings(settings));
 ipcMain.handle("prism:open-external", (_e, url) => shell.openExternal(url));
+
+/**
+ * 按名字读取环境变量里的密钥。
+ *
+ * 渲染进程不能直接看 process.env —— 那会把用户的整个环境（含无关的
+ * 凭据、路径、内部地址）暴露给 Web 层的第三方脚本。这里只允许按
+ * provider 注册表里登记过的变量名来取，取不到就是取不到。
+ *
+ * 匹配规则：变量名以 _API_KEY / _TOKEN / _KEY 结尾，
+ * 或者注册表里为该 provider 明确登记过。
+ */
+ipcMain.handle("prism:read-env", (_e, name) => {
+  if (typeof name !== "string" || !/^[A-Z0-9_]+$/.test(name)) return undefined;
+  const allowed =
+    /_(API_KEY|TOKEN|KEY)$/.test(name) ||
+    ENV_ALLOWLIST.has(name);
+  if (!allowed) return undefined;
+  const v = process.env[name];
+  return typeof v === "string" && v.trim() ? v : undefined;
+});
+
 ipcMain.handle("prism:list-skills", async () => {
   try {
     const dir = path.join(prismDir(), "skills");

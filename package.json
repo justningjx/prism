@@ -17,7 +17,10 @@
     "build": "npm run build:core && npm run build:web",
     "typecheck": "npm --workspace @prism/core run typecheck && npm --workspace @prism/web run typecheck",
     "test": "npm --workspace @prism/core run test",
-    "lint": "npm --workspace @prism/core run lint"
+    "lint": "npm --workspace @prism/core run lint",
+    "setup": "node scripts/setup-keys.mjs",
+    "setup:detect": "node scripts/setup-keys.mjs --detect",
+    "test:local": "node scripts/run-core-tests.mjs"
   },
   "engines": {
     "node": ">=20"

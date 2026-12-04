@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./providers";
+export * from "./local";
 export * from "./adapters";
 export * from "./client";
 export * from "./skills";

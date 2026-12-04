@@ -18,14 +18,24 @@ const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 /* ---------- 厂商清单 ---------- */
 
+/**
+ * 渲染厂商清单。
+ *
+ * 每项是 [名称, 说明, 徽章]：
+ *   徽章「零成本 · 免密钥」—— 本地推理，不需要任何密钥
+ *   徽章「有免费模型」—— 上游提供免费模型，用它的密钥调用不花钱
+ * 让访客一眼看到最省事的上手路径。
+ */
 function renderList(elId, items) {
   const el = document.getElementById(elId);
   if (!el) return;
   el.innerHTML = items
-    .map(
-      ([name, note]) =>
-        `<li><span>${escapeHtml(name)}</span><span class="mc">${escapeHtml(note)}</span></li>`,
-    )
+    .map(([name, note, badge]) => {
+      const tag = badge
+        ? `<span class="fb ${badge === "零成本 · 免密钥" ? "free" : "trial"}">${escapeHtml(badge)}</span>`
+        : "";
+      return `<li><span>${escapeHtml(name)}${tag}</span><span class="mc">${escapeHtml(note)}</span></li>`;
+    })
     .join("");
 }
 

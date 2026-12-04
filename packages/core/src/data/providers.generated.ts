@@ -12,6 +12,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["OPENAI_API_KEY"],
     note: "GPT / o-series",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "chatgpt-image-latest", name: "chatgpt-image-latest", vision: true },
       { id: "gpt-4.1", name: "GPT-4.1", vision: true },
@@ -69,6 +70,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["ANTHROPIC_API_KEY"],
     note: "Claude",
     dialect: "anthropic",
+    auth: "required",
     models: [
       { id: "claude-fable-5", name: "Claude Fable 5", vision: true, reasoning: true },
       { id: "claude-fable-5-1", name: "Claude Fable 5.1", vision: true, reasoning: true },
@@ -96,6 +98,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["GEMINI_API_KEY"],
     note: "Gemini",
     dialect: "gemini",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "deep-research-max-preview-04-2026", name: "Deep Research Max Preview (Apr-21-2026)", vision: true, reasoning: true },
       { id: "deep-research-preview-04-2026", name: "Deep Research Preview (Apr-21-2026)", vision: true, reasoning: true },
@@ -143,6 +147,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["GOOGLE_APPLICATION_CREDENTIALS"],
     note: "Gemini on GCP",
     dialect: "gemini",
+    auth: "required",
     models: [
       { id: "claude-fable-5-1@default", name: "Claude Fable 5.1", vision: true, reasoning: true },
       { id: "claude-fable-5-2@default", name: "Claude Fable 5.2", vision: true, reasoning: true },
@@ -206,6 +211,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["XAI_API_KEY"],
     note: "Grok",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "grok-4.20-0309-non-reasoning", name: "Grok 4.20 (Non-Reasoning)", vision: true },
       { id: "grok-4.20-0309-reasoning", name: "Grok 4.20 (Reasoning)", vision: true, reasoning: true },
@@ -228,6 +234,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["MISTRAL_API_KEY"],
     note: "Mistral / Codestral",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "codestral-2508", name: "Codestral 25.08", vision: true },
       { id: "codestral-latest", name: "Codestral (latest)", vision: true },
@@ -263,6 +270,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["COHERE_API_KEY"],
     note: "Command R",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "c4ai-aya-expanse-32b", name: "Aya Expanse 32B" },
       { id: "c4ai-aya-vision-32b", name: "Aya Vision 32B", vision: true },
@@ -293,6 +302,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["GROQ_API_KEY"],
     note: "\u4f4e\u5ef6\u8fdf\u63a8\u7406",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "allam-2-7b", name: "ALLaM-2-7b" },
       { id: "canopylabs/orpheus-arabic-saudi", name: "Canopy Labs Orpheus Arabic Saudi" },
@@ -317,6 +328,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["TOGETHER_API_KEY"],
     note: "\u5f00\u6e90\u6a21\u578b\u6258\u7ba1",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "MiniMaxAI/MiniMax-M3.1-Flash", name: "MiniMax-M3.1-Flash", vision: true, reasoning: true },
       { id: "Qwen/Qwen3.5-9B", name: "Qwen3.5 9B", vision: true, reasoning: true },
@@ -354,6 +366,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["OPENROUTER_API_KEY"],
     note: "\u805a\u5408\u8def\u7531",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "aion-labs/aion-2.0", name: "Aion-2.0", reasoning: true },
       { id: "aion-labs/aion-3.0", name: "Aion-3.0", reasoning: true },
@@ -734,6 +748,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["FIREWORKS_API_KEY"],
     note: "\u4f4e\u5ef6\u8fdf\u63a8\u7406",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "accounts/fireworks/models/deepseek-v4p1-flash", name: "DeepSeek V4.1 Flash", vision: true, reasoning: true },
       { id: "accounts/fireworks/models/deepseek-v4p1-flash-1017", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
@@ -787,6 +802,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["DEEPINFRA_API_KEY"],
     note: "\u591a\u6a21\u578b\u63a8\u7406",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "ByteDance/Seed-2.0-code", name: "Seed 2.0 Code", vision: true, reasoning: true },
       { id: "ByteDance/Seed-2.0-pro", name: "Seed 2.0 Pro", vision: true, reasoning: true },
@@ -878,6 +894,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["CEREBRAS_API_KEY"],
     note: "\u6676\u5706\u7ea7\u63a8\u7406",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "gpt-oss-120b", name: "GPT OSS 120B", reasoning: true },
       { id: "qwen-3.8-27b", name: "Qwen3.8 27B", vision: true, reasoning: true },
@@ -891,6 +908,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["PERPLEXITY_API_KEY"],
     note: "\u8054\u7f51\u641c\u7d22",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "sonar", name: "Sonar" },
       { id: "sonar-deep-research", name: "Perplexity Sonar Deep Research", reasoning: true },
@@ -906,6 +924,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["UPSTAGE_API_KEY"],
     note: "Solar",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "solar-mini4", name: "Solar Mini 4", reasoning: true },
       { id: "solar-pro4", name: "Solar Pro 4", reasoning: true },
@@ -919,6 +938,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["NEBIUS_API_KEY"],
     note: "Token Factory",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "MiniMaxAI/MiniMax-M3", name: "MiniMax-M3", reasoning: true },
       { id: "MiniMaxAI/MiniMax-M3.1-Flash", name: "MiniMax-M3.1-Flash", vision: true, reasoning: true },
@@ -954,6 +974,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["NVIDIA_API_KEY"],
     note: "NVIDIA \u63a8\u7406\u5fae\u670d\u52a1",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "black-forest-labs/flux.1-dev", name: "FLUX.1-dev" },
       { id: "black-forest-labs/flux_1-kontext-dev", name: "FLUX.1-Kontext-dev", vision: true },
@@ -992,6 +1014,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["HF_TOKEN"],
     note: "Inference Router",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "ByteDance-Seed/UI-TARS-1.5-7B", name: "UI-TARS 1.5 7B", vision: true },
       { id: "CohereLabs/command-a-plus-05-2026-bf16", name: "Command A Plus", vision: true, reasoning: true },
@@ -1107,6 +1130,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["COPILOT_GITHUB_TOKEN"],
     note: "Copilot \u6a21\u578b",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "claude-fable-5", name: "Claude Fable 5", vision: true, reasoning: true },
       { id: "claude-fable-5.1", name: "Claude Fable 5.1", vision: true, reasoning: true },
@@ -1151,6 +1175,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["AWS_BEARER_TOKEN_BEDROCK"],
     note: "Bedrock \u591a\u6a21\u578b",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "amazon.nova-2-lite-v1:0", name: "Nova 2 Lite", vision: true, reasoning: true },
       { id: "amazon.nova-lite-v1:0", name: "Nova Lite", vision: true },
@@ -1373,6 +1398,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["AZURE_API_KEY", "AZURE_RESOURCE_NAME"],
     note: "\u4f01\u4e1a\u90e8\u7f72",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "claude-fable-5", name: "Claude Fable 5", vision: true, reasoning: true },
       { id: "claude-fable-5-1", name: "Claude Fable 5.1", vision: true, reasoning: true },
@@ -1485,6 +1511,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["INCEPTION_API_KEY"],
     note: "\u6269\u6563\u8bed\u8a00\u6a21\u578b",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "mercury-2", name: "Mercury 2", reasoning: true },
       { id: "mercury-2.5", name: "Mercury 2.5", reasoning: true },
@@ -1500,6 +1527,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["INFERENCE_API_KEY"],
     note: "\u591a\u6a21\u578b\u6258\u7ba1",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "google/gemma-3", name: "Google Gemma 3", vision: true },
       { id: "meta/llama-3.2-1b-instruct", name: "Llama 3.2 1B Instruct" },
@@ -1514,6 +1542,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["GITHUB_TOKEN"],
     note: "\u514d\u8d39\u989d\u5ea6",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "gpt-4.1", name: "GPT-4.1" },
       { id: "gpt-4o-mini", name: "GPT-4o mini" },
@@ -1529,6 +1558,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["DEEPSEEK_API_KEY"],
     note: "\u6df1\u5ea6\u6c42\u7d22",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
       { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", vision: true, reasoning: true },
@@ -1544,6 +1574,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["ZHIPU_API_KEY"],
     note: "GLM \u7cfb\u5217",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "glm-4.5", name: "GLM-4.5", reasoning: true },
       { id: "glm-4.5-air", name: "GLM-4.5-Air", reasoning: true },
@@ -1573,6 +1605,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["ZHIPU_API_KEY"],
     note: "GLM \u56fd\u9645\u7ad9",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "glm-4-32b-0414-128k", name: "GLM-4-32B-0414-128K" },
       { id: "glm-4.5", name: "GLM-4.5", reasoning: true },
@@ -1604,6 +1638,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["MOONSHOT_API_KEY"],
     note: "Kimi K2/K3",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "kimi-k2.6", name: "Kimi K2.6", vision: true, reasoning: true },
       { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", vision: true, reasoning: true },
@@ -1621,6 +1656,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["MOONSHOT_API_KEY"],
     note: "Kimi \u56fd\u9645\u7ad9",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "kimi-k2.6", name: "Kimi K2.6", vision: true, reasoning: true },
       { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", vision: true, reasoning: true },
@@ -1638,6 +1674,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["DASHSCOPE_API_KEY"],
     note: "Qwen \u7cfb\u5217",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "MiniMax-M2.5", name: "MiniMax-M2.5", reasoning: true },
       { id: "MiniMax/MiniMax-M2.1", name: "MiniMax-M2.1", reasoning: true },
@@ -1707,6 +1744,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["DASHSCOPE_API_KEY"],
     note: "Qwen \u56fd\u9645\u7ad9",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "ZHIPU/GLM-5.2", name: "GLM-5.2", reasoning: true },
       { id: "ZHIPU/GLM-5.3", name: "GLM-5.3", reasoning: true },
@@ -1765,6 +1803,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["ARK_API_KEY"],
     note: "Doubao \u7cfb\u5217",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "deepseek-v4-1-flash-260910", name: "DeepSeek V4.1 Flash", vision: true, reasoning: true },
       { id: "deepseek-v4-1-flash-261017", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
@@ -1794,6 +1833,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["MINIMAX_API_KEY"],
     note: "MiniMax M \u7cfb\u5217",
     dialect: "anthropic",
+    auth: "required",
     models: [
       { id: "MiniMax-M2", name: "MiniMax-M2", reasoning: true },
       { id: "MiniMax-M2.1", name: "MiniMax-M2.1", reasoning: true },
@@ -1813,6 +1853,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["STEPFUN_API_KEY"],
     note: "Step \u7cfb\u5217",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "step-1o-turbo-vision", name: "Step-1o Turbo Vision", vision: true },
       { id: "step-3.5-flash", name: "Step 3.5 Flash", reasoning: true },
@@ -1834,6 +1875,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["SENSENOVA_API_KEY"],
     note: "SenseNova",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "deepseek-flash", name: "DeepSeek V4.1 Flash", vision: true, reasoning: true },
       { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", reasoning: true },
@@ -1851,6 +1894,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["MODELSCOPE_API_KEY"],
     note: "\u963f\u91cc\u5f00\u6e90\u6258\u7ba1",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "Qwen/Qwen3-235B-A22B-Instruct-2507", name: "Qwen3 235B A22B Instruct 2507" },
       { id: "Qwen/Qwen3-235B-A22B-Thinking-2507", name: "Qwen3-235B-A22B-Thinking-2507", reasoning: true },
@@ -1869,6 +1914,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["SILICONFLOW_API_KEY"],
     note: "\u56fd\u4ea7\u6a21\u578b\u805a\u5408",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "ByteDance-Seed/Seed-OSS-36B-Instruct", name: "ByteDance-Seed/Seed-OSS-36B-Instruct" },
       { id: "PaddlePaddle/PaddleOCR-VL-1.5", name: "PaddlePaddle/PaddleOCR-VL-1.5", vision: true },
@@ -1917,6 +1964,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["SILICONFLOW_API_KEY"],
     note: "\u56fd\u4ea7\u6a21\u578b\u805a\u5408",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "ByteDance-Seed/Seed-OSS-36B-Instruct", name: "ByteDance-Seed/Seed-OSS-36B-Instruct" },
       { id: "MiniMaxAI/MiniMax-M2.5", name: "MiniMaxAI/MiniMax-M2.5" },
@@ -1985,6 +2033,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["TENCENT_TOKENHUB_KEY"],
     note: "Hunyuan / MiMo",
     dialect: "openai",
+    auth: "required",
     models: [
       { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", reasoning: true },
       { id: "deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", reasoning: true },
@@ -2022,6 +2071,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["TENCENT_CODE_KEY"],
     note: "\u4ee3\u7801\u6a21\u578b",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "tc-code-latest", name: "Auto" },
     ],
@@ -2034,6 +2085,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["AIHUBMIX_API_KEY"],
     note: "\u4e00\u952e\u805a\u5408\u56fd\u5185\u5916",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "claude-fable-5", name: "Claude Fable 5", vision: true, reasoning: true },
       { id: "claude-fable-5-1", name: "Claude Fable 5.1", vision: true, reasoning: true },
@@ -2192,6 +2245,8 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["SCNET_TOKEN_KEY"],
     note: "\u56fd\u4ea7\u7b97\u529b",
     dialect: "openai",
+    auth: "required",
+    free: "trial",
     models: [
       { id: "DeepSeek-V4-Flash", name: "DeepSeek V4 Flash", reasoning: true },
       { id: "DeepSeek-V4-Flash-0731", name: "DeepSeek V4 Flash 0731", reasoning: true },
@@ -2219,9 +2274,11 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     name: "Ollama \u672c\u5730",
     region: "local",
     baseUrl: "http://127.0.0.1:11434/v1",
-    env: ["OLLAMA_API_KEY"],
+    env: [],
     note: "\u672c\u5730\u63a8\u7406",
     dialect: "openai",
+    auth: "none",
+    free: "local",
     models: [
       { id: "deepseek-r1", name: "DeepSeek R1" },
       { id: "gemma3", name: "Gemma 3" },
@@ -2235,9 +2292,11 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     name: "LM Studio \u672c\u5730",
     region: "local",
     baseUrl: "http://127.0.0.1:1234/v1",
-    env: ["LMSTUDIO_API_KEY"],
+    env: [],
     note: "\u672c\u5730\u63a8\u7406",
     dialect: "openai",
+    auth: "none",
+    free: "local",
     models: [
       { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", reasoning: true },
       { id: "qwen/qwen3-30b-a3b-2507", name: "Qwen3 30B A3B 2507" },
@@ -2249,9 +2308,11 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     name: "LocalAI \u672c\u5730",
     region: "local",
     baseUrl: "http://127.0.0.1:8080/v1",
-    env: ["LOCALAI_API_KEY"],
+    env: [],
     note: "\u672c\u5730\u63a8\u7406",
     dialect: "openai",
+    auth: "none",
+    free: "local",
     models: [
       { id: "gpt-4", name: "GPT-4" },
       { id: "llama3.3", name: "Llama 3.3" },
@@ -2263,9 +2324,11 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     name: "vLLM \u81ea\u5efa",
     region: "local",
     baseUrl: "http://127.0.0.1:8000/v1",
-    env: ["VLLM_API_KEY"],
+    env: [],
     note: "\u81ea\u5efa\u63a8\u7406\u670d\u52a1",
     dialect: "openai",
+    auth: "none",
+    free: "local",
     models: [
       { id: "Qwen/Qwen3-32B", name: "Qwen3 32B" },
       { id: "meta-llama/Llama-3.3-70B-Instruct", name: "Llama 3.3 70B" },
@@ -2279,6 +2342,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["CUSTOM_API_KEY"],
     note: "\u81ea\u5efa\u7f51\u5173",
     dialect: "openai",
+    auth: "optional",
     models: [
       { id: "claude-3-5-sonnet", name: "Claude 3.5 Sonnet" },
       { id: "deepseek-chat", name: "DeepSeek Chat" },
@@ -2296,6 +2360,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     env: ["CUSTOM_API_KEY"],
     note: "\u4efb\u610f\u517c\u5bb9\u7aef\u70b9",
     dialect: "openai",
+    auth: "optional",
     models: [
       { id: "deepseek-chat", name: "DeepSeek Chat" },
       { id: "gpt-4o", name: "GPT-4o" },

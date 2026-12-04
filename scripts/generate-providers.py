@@ -90,6 +90,26 @@ DIALECT_OVERRIDE = {
     "minimax": "anthropic",
 }
 
+# --- 免密钥的厂商 ---
+#
+# 本地推理跑在用户自己的机器上，本来就没有"账号"这回事，密钥是多余的。
+# 历史上注册表给它们也标了 OLLAMA_API_KEY 之类的环境变量，
+# 结果界面上照样要求填 API Key —— 把唯一零成本的上手路径堵死了。
+#
+# 注意 one-api / custom 是自建网关：它们可能需要密钥转发到上游，
+# 但也允许匿名访问，所以归为 "optional" 而不是 "none"。
+AUTH_NONE = {
+    "ollama",
+    "lmstudio",
+    "localai",
+    "vllm",
+}
+
+AUTH_OPTIONAL = {
+    "one-api",
+    "custom",
+}
+
 
 def fetch_models_dev(cache_path, refresh=False):
     """读取模型数据快照。
@@ -128,9 +148,11 @@ def main():
 
     entries = []
     total_models = 0
+    total_free_models = 0
     for pid, (region, name, base_override, env, note) in CURATED.items():
         src = dev.get(pid)
         models = []
+        free_models = 0
         if src:
             for mid, mv in (src.get("models") or {}).items():
                 models.append({
@@ -141,6 +163,10 @@ def main():
                     "reasoning": bool(mv.get("reasoning")),
                     "toolCall": mv.get("tool_call") if mv.get("tool_call") is not None else True,
                 })
+                # 输入输出都免费 —— 这类模型用该厂商的密钥调用不消耗额度
+                cost = mv.get("cost") or {}
+                if cost.get("input") == 0 and cost.get("output") == 0:
+                    free_models += 1
         if not models and pid in FALLBACK_MODELS:
             models = [{"id": mid, "name": mname} for mid, mname in FALLBACK_MODELS[pid]]
         base = base_override or (src.get("api") if src else "") or ""
@@ -149,9 +175,33 @@ def main():
         envs = list(env)
         if src and not envs:
             envs = list(src.get("env") or [])
+
+        # 本地推理不需要密钥：把多余的 env 提示去掉，避免界面误导
+        if pid in AUTH_NONE:
+            envs = []
+
+        # 鉴权方式
+        if pid in AUTH_NONE:
+            auth = "none"
+        elif pid in AUTH_OPTIONAL:
+            auth = "optional"
+        else:
+            auth = "required"
+
+        # 免费标记：
+        #   local —— 本地推理，零成本零门槛
+        #   trial —— 上游数据里确实有免费模型的云厂商（用它的密钥不消耗额度）
+        if auth == "none":
+            free = "local"
+        elif free_models > 0:
+            free = "trial"
+        else:
+            free = None
+
         models.sort(key=lambda m: m["id"])
         total_models += len(models)
-        entries.append({
+        total_free_models += free_models
+        entry = {
             "id": pid,
             "name": name,
             "region": region,
@@ -159,8 +209,12 @@ def main():
             "env": envs,
             "note": note,
             "dialect": DIALECT_OVERRIDE.get(pid, "openai"),
+            "auth": auth,
             "models": models,
-        })
+        }
+        if free:
+            entry["free"] = free
+        entries.append(entry)
 
     # 生成 TS
     lines = []
@@ -179,6 +233,9 @@ def main():
         lines.append(f"    env: {json.dumps(e['env'])},")
         lines.append(f"    note: {json.dumps(e['note'])},")
         lines.append(f"    dialect: {json.dumps(e['dialect'])},")
+        lines.append(f"    auth: {json.dumps(e['auth'])},")
+        if e.get("free"):
+            lines.append(f"    free: {json.dumps(e['free'])},")
         lines.append("    models: [")
         for m in e["models"]:
             lines.append(
@@ -196,7 +253,7 @@ def main():
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
 
-    print(f"providers: {len(entries)}  models: {total_models}")
+    print(f"providers: {len(entries)}  models: {total_models}  free-models: {total_free_models}")
     print(f"written: {os.path.relpath(OUT, ROOT)}")
 
 

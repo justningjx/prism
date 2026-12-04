@@ -624,3 +624,27 @@ footer { border-top: 1px solid var(--border); background: var(--bg-2); }
   font-size: 13px;
   color: var(--faint);
 }
+
+/* ---------- 免费 / 免密钥徽章 ---------- */
+.model-col li .fb {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  letter-spacing: 0.3px;
+  vertical-align: 1px;
+}
+
+/* 零成本：本地推理，不需要任何密钥 */
+.model-col li .fb.free {
+  background: rgba(81, 207, 102, 0.16);
+  color: var(--local);
+}
+
+/* 有免费模型：用该厂商的密钥调用这些模型不消耗额度 */
+.model-col li .fb.trial {
+  background: rgba(124, 108, 255, 0.14);
+  color: var(--accent);
+}
