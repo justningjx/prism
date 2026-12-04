@@ -32,6 +32,13 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 构建 Web
@@ -57,6 +64,13 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -89,6 +103,13 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -160,6 +181,13 @@ jobs:
           gradle wrapper --gradle-version 8.7 --no-daemon
           chmod +x gradlew
           ls -la gradle/wrapper/ gradlew
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -267,6 +295,13 @@ jobs:
           npm install --no-audit --no-fund --no-save \
             "@ohos/hvigor@$HVIGOR_VER" "@ohos/hvigor-ohos-plugin@$HVIGOR_VER"
           ls node_modules/.bin/ | grep -i hvigor || true
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -341,6 +376,13 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -376,6 +418,13 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -418,12 +467,27 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+          # 必须限定到本次运行 —— 否则会连同之前几次运行的产物一起下载，
+          # 导致新 Release 里混进旧版本的文件（例如 v0.2.0 里出现 v0.1.0 的 dmg）。
+          run-id: ${{ github.run_id }}
       - name: 整理产物
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           mkdir -p release-assets
           find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.zip" -o -name "*.apk" -o -name "*.hap" -o -name "*.AppImage" -o -name "*.deb" \) \
             -exec cp {} release-assets/ \;
+          # 只保留与本次 tag 版本号一致的文件 —— 双保险，
+          # 避免任何原因导致旧产物混进来。
+          VERSION="${TAG#v}"
+          find release-assets -type f ! -name "*-$VERSION-*" -delete
           ls -la release-assets/
+          COUNT=$(ls -1 release-assets/ | wc -l)
+          echo "产物数量：$COUNT"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::没有收集到任何产物，终止发布"
+            exit 1
+          fi
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
         env:
