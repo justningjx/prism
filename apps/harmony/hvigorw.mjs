@@ -10,7 +10,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,9 +39,20 @@ function findCli() {
   } catch {
     /* 落到错误提示 */
   }
+  // 版本从 oh-package.json5 读 —— 硬编码会与实际安装的版本不一致
+  let hvigorVer = "";
+  try {
+    const ohPkg = readFileSync(resolve(here, "oh-package.json5"), "utf-8");
+    const m = ohPkg.match(/"@ohos\/hvigor":\s*"([^"]+)"/);
+    if (m) hvigorVer = m[1];
+  } catch {
+    /* 读不到就用通用提示 */
+  }
   console.error(
     "找不到 @ohos/hvigor。请先在仓库根目录执行：\n" +
-      "  npm install --no-save @ohos/hvigor@6.26.22 @ohos/hvigor-ohos-plugin@6.26.22",
+      (hvigorVer
+        ? `  npm install --no-save @ohos/hvigor@${hvigorVer} @ohos/hvigor-ohos-plugin@${hvigorVer}`
+        : "  npm install --no-save @ohos/hvigor @ohos/hvigor-ohos-plugin"),
   );
   process.exit(1);
 }

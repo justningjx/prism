@@ -30,15 +30,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 同步版本号
         # electron-builder 用 package.json 的 version 命名产物。
         # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
         # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: sh scripts/sync-version.sh
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 构建 Web
@@ -62,15 +65,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 同步版本号
         # electron-builder 用 package.json 的 version 命名产物。
         # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
         # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: sh scripts/sync-version.sh
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -101,15 +107,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 同步版本号
         # electron-builder 用 package.json 的 version 命名产物。
         # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
         # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: sh scripts/sync-version.sh
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -169,6 +178,16 @@ jobs:
           tail -3 /tmp/sdk.log
           set -e
           ls "$ANDROID_HOME/platforms" || true
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 生成 Gradle Wrapper
@@ -181,13 +200,6 @@ jobs:
           gradle wrapper --gradle-version 8.7 --no-daemon
           chmod +x gradlew
           ls -la gradle/wrapper/ gradlew
-      - name: 同步版本号
-        # electron-builder 用 package.json 的 version 命名产物。
-        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
-        # 文件名与 Release 的 tag 对不上。
-        env:
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -275,6 +287,16 @@ jobs:
         run: |
           npm config set registry https://repo.huaweicloud.com/repository/npm/
           npm config set "@ohos:registry" https://repo.harmonyos.com/npm/
+      - name: 同步版本号
+        # electron-builder 用 package.json 的 version 命名产物。
+        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
+        # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: sh scripts/sync-version.sh
       - name: 安装依赖
         run: npm ci --no-audit --no-fund
       - name: 安装 hvigor 构建工具
@@ -295,13 +317,6 @@ jobs:
           npm install --no-audit --no-fund --no-save \
             "@ohos/hvigor@$HVIGOR_VER" "@ohos/hvigor-ohos-plugin@$HVIGOR_VER"
           ls node_modules/.bin/ | grep -i hvigor || true
-      - name: 同步版本号
-        # electron-builder 用 package.json 的 version 命名产物。
-        # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
-        # 文件名与 Release 的 tag 对不上。
-        env:
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: sh scripts/sync-version.sh
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -374,15 +389,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 同步版本号
         # electron-builder 用 package.json 的 version 命名产物。
         # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
         # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: sh scripts/sync-version.sh
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
@@ -416,15 +434,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: 安装依赖
-        run: npm ci --no-audit --no-fund
       - name: 同步版本号
         # electron-builder 用 package.json 的 version 命名产物。
         # 不同步的话，打 tag v0.2.0 出来的文件仍叫 Prism-0.1.0-*，
         # 文件名与 Release 的 tag 对不上。
+        #
+        # 必须在 npm ci 之前 —— npm version 内部会重装依赖，
+        # 把随后用 --no-save 装的 hvigor 冲掉。
         env:
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: sh scripts/sync-version.sh
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
       - name: 构建核心包
         run: npm --workspace @prism/core run build
       - name: 下载 Web 产物
