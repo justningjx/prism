@@ -409,7 +409,9 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: 构建 Linux 产物
-        run: npm --workspace prism-desktop run build:electron
+        # 只构建 x64 —— arm64 由下面的原生 runner job 负责，
+        # 两个 job 各建各的，避免重复构建与上传时的歧义。
+        run: npm --workspace prism-desktop run build:electron -- --linux AppImage deb --x64
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -418,8 +420,8 @@ jobs:
         with:
           name: prism-linux-x64
           path: |
-            apps/desktop/release/*x64*.AppImage
-            apps/desktop/release/*x64*.deb
+            apps/desktop/release/*x86_64.AppImage
+            apps/desktop/release/*amd64.deb
           retention-days: 7
           if-no-files-found: error
 
@@ -454,7 +456,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: 构建 Linux 产物
-        run: npm --workspace prism-desktop run build:electron
+        run: npm --workspace prism-desktop run build:electron -- --linux AppImage deb --arm64
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -463,8 +465,8 @@ jobs:
         with:
           name: prism-linux-arm64
           path: |
-            apps/desktop/release/*arm64*.AppImage
-            apps/desktop/release/*arm64*.deb
+            apps/desktop/release/*arm64.AppImage
+            apps/desktop/release/*arm64.deb
           retention-days: 7
           if-no-files-found: error
 
