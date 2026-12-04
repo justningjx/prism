@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>棱镜 Prism — 一道白光，连接全球万象模型</title>
-<meta name="description" content="棱镜 Prism 是一个跨平台的开源 AI 工作台：一个界面接入 48 家厂商、1700+ 个国内外主流大模型，支持 Windows、macOS、Android 与 HarmonyOS。" />
+<meta name="description" content="棱镜 Prism 是一个跨平台的开源 AI 工作台：一个界面接入 48 家厂商、1700+ 个国内外主流大模型，支持 Windows、macOS、Linux、Android 与 HarmonyOS。" />
 <link rel="icon" type="image/png" href="./favicon.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <meta property="og:title" content="棱镜 Prism — 连接全球万象模型" />
@@ -110,8 +110,8 @@
       </div>
       <div class="feat">
         <div class="feat-icon">◆</div>
-        <h3>四端同源</h3>
-        <p>Windows、macOS 用 Electron，安卓用 Capacitor，鸿蒙用 ArkTS + ArkWeb。四端共用同一套 React 界面，差异只在宿主桥接层。</p>
+        <h3>五端同源</h3>
+        <p>Windows、macOS、Linux 用 Electron，安卓用 Capacitor，鸿蒙用 ArkTS + ArkWeb。五端共用同一套 React 界面，差异只在宿主桥接层。</p>
       </div>
       <div class="feat">
         <div class="feat-icon">◇</div>
@@ -246,28 +246,50 @@
         </div>
         <div class="dl-body">
           <h3>Linux</h3>
-          <p>AppImage · 免安装</p>
+          <p>AppImage 免安装 · deb 安装包</p>
           <div class="dl-variants">
-            <a class="dl-variant" id="dl-linux-x64"
+            <a class="dl-variant" id="dl-linux-appimage-x64"
         href="#"
         data-ext=".AppImage"
-        data-match="linux.*x64.*appimage"
-        data-label="x64"
+        data-match="linux.*(x86_64|x64).*appimage"
+        data-label="AppImage x64"
       >
-                <span class="dl-variant-label">x64</span>
-                <span class="dl-variant-file" data-file-for="x64">—</span>
-                <span class="dl-variant-size" data-size-for="x64"></span>
+                <span class="dl-variant-label">AppImage x64</span>
+                <span class="dl-variant-file" data-file-for="AppImage x64">—</span>
+                <span class="dl-variant-size" data-size-for="AppImage x64"></span>
                 <span class="dl-variant-arrow">↓</span>
               </a>
-            <a class="dl-variant" id="dl-linux-arm64"
+            <a class="dl-variant" id="dl-linux-appimage-arm64"
         href="#"
         data-ext=".AppImage"
         data-match="linux.*arm64.*appimage"
-        data-label="arm64"
+        data-label="AppImage arm64"
       >
-                <span class="dl-variant-label">arm64</span>
-                <span class="dl-variant-file" data-file-for="arm64">—</span>
-                <span class="dl-variant-size" data-size-for="arm64"></span>
+                <span class="dl-variant-label">AppImage arm64</span>
+                <span class="dl-variant-file" data-file-for="AppImage arm64">—</span>
+                <span class="dl-variant-size" data-size-for="AppImage arm64"></span>
+                <span class="dl-variant-arrow">↓</span>
+              </a>
+            <a class="dl-variant" id="dl-linux-deb-x64"
+        href="#"
+        data-ext=".deb"
+        data-match="linux.*(amd64|x64).*\.deb"
+        data-label="deb x64"
+      >
+                <span class="dl-variant-label">deb x64</span>
+                <span class="dl-variant-file" data-file-for="deb x64">—</span>
+                <span class="dl-variant-size" data-size-for="deb x64"></span>
+                <span class="dl-variant-arrow">↓</span>
+              </a>
+            <a class="dl-variant" id="dl-linux-deb-arm64"
+        href="#"
+        data-ext=".deb"
+        data-match="linux.*arm64.*\.deb"
+        data-label="deb arm64"
+      >
+                <span class="dl-variant-label">deb arm64</span>
+                <span class="dl-variant-file" data-file-for="deb arm64">—</span>
+                <span class="dl-variant-size" data-size-for="deb arm64"></span>
                 <span class="dl-variant-arrow">↓</span>
               </a>
           </div>
@@ -329,7 +351,7 @@
   <!-- ================= 架构 ================= -->
   <section class="arch">
     <p class="kicker">架构</p>
-    <h2>四端同源，差异只在宿主桥接层</h2>
+    <h2>五端同源，差异只在宿主桥接层</h2>
     <p class="sub">
       界面只有一套。Windows / macOS 用 Electron，安卓用 Capacitor，鸿蒙用 ArkTS + ArkWeb，
       它们共用同一个 React 前端与同一个 TypeScript 核心；平台差异被收进一层很薄的
@@ -428,7 +450,7 @@
   <!-- ================= CTA ================= -->
   <section class="cta-block">
     <h2>把 AI 装进你真正会用的那台设备</h2>
-    <p>开源、免费、无账号。Windows、macOS、安卓、鸿蒙，随手下载。</p>
+    <p>开源、免费、无账号。Windows、macOS、Linux、安卓、鸿蒙，随手下载。</p>
     <div class="cta">
       <a class="btn primary" href="#download">下载安装包</a>
       <a class="btn ghost" href="https://github.com/justningjx/prism" target="_blank" rel="noopener">查看源码</a>

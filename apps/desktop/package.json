@@ -5,7 +5,10 @@
   "description": "棱镜 Prism 桌面端 —— Windows / macOS 安装包",
   "license": "MIT",
   "main": "src/main.cjs",
-  "author": "Prism Contributors",
+  "author": {
+    "name": "Prism Contributors",
+    "email": "prism@example.com"
+  },
   "homepage": "https://github.com/justningjx/prism",
   "repository": {
     "type": "git",
@@ -131,7 +134,17 @@
         }
       ],
       "category": "Utility",
-      "artifactName": "Prism-${version}-Linux-${arch}.${ext}"
+      "artifactName": "Prism-${version}-Linux-${arch}.${ext}",
+      "maintainer": "Prism Contributors <prism@example.com>",
+      "synopsis": "棱镜 Prism —— 连接全球万象模型的跨平台 AI 工作台",
+      "description": "一个界面接入国内外主流大模型，支持蜂群模式与本地推理。",
+      "desktop": {
+        "entry": {
+          "Name": "棱镜 Prism",
+          "Comment": "连接全球万象模型的 AI 工作台",
+          "Categories": "Utility;Development;"
+        }
+      }
     }
   }
 }

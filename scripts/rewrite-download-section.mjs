@@ -50,10 +50,14 @@ const PLATFORMS = [
   {
     id: "linux",
     name: "Linux",
-    desc: "AppImage · 免安装",
+    desc: "AppImage 免安装 · deb 安装包",
     variants: [
-      { label: "x64", exts: [".AppImage"], match: /linux.*x64.*appimage/i },
-      { label: "arm64", exts: [".AppImage"], match: /linux.*arm64.*appimage/i },
+      // electron-builder 对 x64 架构产出的文件名是 x86_64，不是 x64 ——
+      // 正则要同时认这两种写法。
+      { label: "AppImage x64", exts: [".AppImage"], match: /linux.*(x86_64|x64).*appimage/i },
+      { label: "AppImage arm64", exts: [".AppImage"], match: /linux.*arm64.*appimage/i },
+      { label: "deb x64", exts: [".deb"], match: /linux.*(amd64|x64).*\.deb/i },
+      { label: "deb arm64", exts: [".deb"], match: /linux.*arm64.*\.deb/i },
     ],
   },
   {

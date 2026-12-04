@@ -28,8 +28,14 @@ const CONFIG = {
   tilt: -0.42,
   /** 旋臂数量 */
   arms: 2,
-  /** 旋臂旋转速度（弧度/秒） */
-  spin: 0.016,
+  /**
+   * 旋臂旋转速度（弧度/秒）。
+   *
+   * 取值要让「缓慢流动」能被眼睛察觉，但不至于晃眼。
+   * 实际角速度还要除以 (220 / (radius + 120)) 这个开普勒因子 ——
+   * 也就是外圈转得比内圈慢。一圈大约 90~200 秒。
+   */
+  spin: 0.16,
 };
 
 const COLORS = {
@@ -145,12 +151,15 @@ export function initGalaxy() {
     if (star.arm >= 0) {
       // 旋臂的角速度随半径变化（开普勒式：外圈转得慢）
       const armAngle = (star.arm / CONFIG.arms) * Math.PI * 2;
-      angle += time * CONFIG.spin * (220 / (radius + 120));
-      // 沿旋臂的螺旋偏移
+      // 沿旋臂的螺旋形状：角度随半径增长
       const spiral = armAngle + radius * 0.0042;
-      angle = spiral + star.spread;
-      // 缓慢向外漂
-      radius += time * 1.1 * star.depth;
+      // 时间项是「转」的部分，要与螺旋形状**相加** ——
+      // 早先写成赋值（angle = spiral + spread）会把时间项覆盖掉，
+      // 结果旋臂根本不转，只有半径漂移那点位移。
+      const rotation = time * CONFIG.spin * (220 / (radius + 120));
+      angle = spiral + star.spread + rotation;
+      // 缓慢向外漂 —— 与自转配合，看起来像物质在旋臂里迁移
+      radius += time * 2.4 * star.depth;
     } else {
       angle += time * CONFIG.spin * 0.28 * star.depth;
     }
