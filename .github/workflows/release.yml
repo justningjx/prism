@@ -330,12 +330,9 @@ jobs:
 
   # ---------- 汇总发布 ----------
   build-linux:
-    name: Linux 安装包
+    name: Linux 安装包 (x64)
     needs: build-web
     runs-on: ubuntu-latest
-    env:
-      # 手动触发时用输入的 tag，tag 触发时用 ref 名
-      PRISM_TAG: ${{ github.event.inputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -351,14 +348,6 @@ jobs:
         with:
           name: web-dist
           path: apps/web/dist
-      - name: 准备 arm64 交叉编译环境
-        # arm64 的 Electron 用 QEMU 用户态模拟跑 —— electron-builder 需要它来
-        # 解包 arm64 的 app.asar 并重写可执行文件。
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-user-static
-          docker run --privileged --rm tonistiigi/binfmt --install all
-          sudo systemctl restart docker
       - name: 构建 Linux 产物
         run: npm --workspace prism-desktop run build:electron
         env:
@@ -367,10 +356,45 @@ jobs:
       - name: 上传 Linux 产物
         uses: actions/upload-artifact@v4
         with:
-          name: prism-linux
+          name: prism-linux-x64
           path: |
-            apps/desktop/release/*.AppImage
-            apps/desktop/release/*.deb
+            apps/desktop/release/*x64*.AppImage
+            apps/desktop/release/*x64*.deb
+          retention-days: 7
+          if-no-files-found: error
+
+  build-linux-arm64:
+    name: Linux 安装包 (arm64)
+    needs: build-web
+    # GitHub 提供的原生 arm64 runner —— 比在 x64 上用 QEMU 模拟快且稳
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+      - name: 构建核心包
+        run: npm --workspace @prism/core run build
+      - name: 下载 Web 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: 构建 Linux 产物
+        run: npm --workspace prism-desktop run build:electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: 上传 Linux 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-linux-arm64
+          path: |
+            apps/desktop/release/*arm64*.AppImage
+            apps/desktop/release/*arm64*.deb
           retention-days: 7
           if-no-files-found: error
 
@@ -380,6 +404,7 @@ jobs:
       - build-windows
       - build-macos
       - build-linux
+      - build-linux-arm64
       - build-android
       - build-harmony
     runs-on: ubuntu-latest
