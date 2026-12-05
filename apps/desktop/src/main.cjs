@@ -179,6 +179,53 @@ ipcMain.handle("prism:read-env", (_e, name) => {
   return typeof v === "string" && v.trim() ? v : undefined;
 });
 
+/**
+ * 扫描本机已安装的 AI 助手，找它们配置好的模型。
+ *
+ * 用户已经在 WorkBuddy、千问办公、Kimi、小艺 里配好了模型，
+ * 棱镜不该让用户再配一遍 —— 读它们的配置文件即可。
+ *
+ * 只读这几个已知路径，不做全盘扫描。
+ */
+const DISCOVERY_TARGETS = [
+  { file: ".codebuddy/models.json", label: "CodeBuddy / WorkBuddy" },
+  { file: ".workbuddy/models.json", label: "WorkBuddy" },
+  { file: "workbuddy/models.json", label: "WorkBuddy（工作区）" },
+  { file: ".config/codebuddy/models.json", label: "CodeBuddy（Linux）" },
+  { file: ".qwen/models.json", label: "通义千问办公" },
+  { file: ".kimi/models.json", label: "Kimi 客户端" },
+  { file: ".xiaoyi/models.json", label: "华为小艺" },
+];
+
+ipcMain.handle("prism:discover-models", async () => {
+  const home = os.homedir();
+  const results = [];
+  // core 是 ESM，主进程是 CommonJS —— 用动态 import 加载
+  let parseModelsConfig;
+  try {
+    ({ parseModelsConfig } = await import(
+      require("node:url").pathToFileURL(
+        path.join(__dirname, "../../../packages/core/dist/index.js"),
+      ).href
+    ));
+  } catch (err) {
+    console.warn("无法加载 core 的解析函数：", err.message);
+    return results;
+  }
+  for (const target of DISCOVERY_TARGETS) {
+    const full = path.join(home, target.file);
+    try {
+      const raw = await fs.readFile(full, "utf-8");
+      const models = parseModelsConfig(raw, full);
+      if (models.length === 0) continue;
+      results.push({ label: target.label, path: full, models });
+    } catch {
+      // 文件不存在或读不了 —— 跳过
+    }
+  }
+  return results;
+});
+
 ipcMain.handle("prism:list-skills", async () => {
   try {
     const dir = path.join(prismDir(), "skills");

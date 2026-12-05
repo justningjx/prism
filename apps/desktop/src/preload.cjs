@@ -36,6 +36,14 @@ const host = {
     return ipcRenderer.invoke("prism:read-env", name);
   },
 
+  /**
+   * 扫描本机已安装的 AI 助手，找它们配置好的模型。
+   * 只有桌面端能读文件；移动端没有这个能力。
+   */
+  async discoverModels() {
+    return ipcRenderer.invoke("prism:discover-models");
+  },
+
   async openExternal(url) {
     return ipcRenderer.invoke("prism:open-external", url);
   },

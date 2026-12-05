@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from "@prism/core";
+import type { DiscoveredModel, HttpRequest, HttpResponse } from "@prism/core";
 
 /**
  * 平台桥接层。
@@ -39,6 +39,23 @@ export interface PrismHost {
    * 宿主必须自行校验变量名，不要把整个环境暴露给 Web 层。
    */
   readEnv?(name: string): Promise<string | undefined>;
+  /**
+   * 扫描本机已安装的 AI 助手，返回它们配置好的模型。
+   *
+   * 只有桌面端实现 —— 只有桌面端能读文件。
+   * 移动端要复用电脑上的配置，请走「跨端共享」的配对码。
+   */
+  discoverModels?(): Promise<DiscoveredSource[]>;
+}
+
+/** 从某个配置文件里发现的一组模型。 */
+export interface DiscoveredSource {
+  /** 来源标识，例如「CodeBuddy / WorkBuddy」 */
+  label: string;
+  /** 配置文件的绝对路径 */
+  path: string;
+  /** 发现到的模型 */
+  models: DiscoveredModel[];
 }
 
 declare global {

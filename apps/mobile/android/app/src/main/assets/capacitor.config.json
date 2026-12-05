@@ -1,0 +1,17 @@
+{
+  "appId": "fun.prism.app",
+  "appName": "棱镜 Prism",
+  "webDir": "public",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#08090d"
+    }
+  }
+}

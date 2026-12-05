@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **Android APK 打开是个网页**（用户反馈）：APK 里缺 `assets/capacitor.config.json`，
+  Capacitor 读不到配置就回退到默认地址 `https://localhost` —— 于是加载的是网页而不是应用界面。
+  同时缺 `capacitor.plugins.json`，CapacitorHttp / Preferences 等插件全部无法注册，
+  界面能打开但一个 API 都发不出去。
+  根因是 `scripts/prepare-android.sh` 只拷了 web 产物，没生成 Capacitor 的运行时资源。
+  修法：新增 `scripts/generate-capacitor-assets.mjs`（不依赖 `cap sync`，
+  且会校验插件类在 node_modules 里真实存在），并新增 `scripts/verify-apk.mjs`
+  在 CI 里构建完立刻校验 APK —— 缺文件直接让构建失败，别等用户装到手机上才发现。
+
+### 新增
+
+- **跨端共享（配对码）**：电脑端配好的模型，手机上不用再输一遍密钥。
+  桌面端在「设置 → 跨端共享」用配对密码把配置加密成一串文本（PBKDF2 + AES-GCM，端到端），
+  手机粘贴同一个密码即可导入。没有账号系统，也没有服务器。
+- **扫描本机已配置的模型**：一键读取 WorkBuddy / CodeBuddy、千问办公、Kimi、小艺
+  等助手的 `models.json`，把里面配好的模型导入棱镜 —— 只读文件，不改它们的配置。
+- Android 工程现在会生成 `capacitor.config.json` 与
+  `capacitor.plugins.json`，且 APK 构建后有自动校验。
+
+
 ### 新增
 
 - **开箱即用**：首启引导页自动探测本机推理服务（Ollama / LM Studio / LocalAI / vLLM），

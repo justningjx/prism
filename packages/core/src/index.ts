@@ -6,6 +6,8 @@ export * from "./client";
 export * from "./skills";
 export * from "./agent";
 export * from "./config";
+export * from "./pairing";
+export * from "./discovery";
 export { GENERATED_PROVIDERS } from "./data/providers.generated";
 
 /** Prism 版本号，桌面端与官网共用。 */

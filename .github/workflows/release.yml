@@ -231,6 +231,17 @@ jobs:
             --no-daemon
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
+      - name: 校验 APK
+        # APK 缺少 capacitor.config.json 时，Capacitor 会静默回退到加载
+        # 远程地址 —— 装到手机上打开就是一个网页。
+        # 在 CI 里就拦下来，别等用户反馈。
+        run: |
+          APK=$(find apps/mobile/android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::没有找到 APK"
+            exit 1
+          fi
+          node scripts/verify-apk.mjs "$APK"
       - name: 重命名 APK
         run: |
           # Gradle 产出的文件名是 app-release.apk，统一改成与其它平台一致的命名。

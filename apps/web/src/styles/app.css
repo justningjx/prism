@@ -902,3 +902,65 @@
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+
+/* ---------- 跨端共享 ---------- */
+.pairing .field {
+  margin-bottom: 16px;
+}
+
+.pairing-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 配对码是长文本，给个等宽字体方便核对 */
+.pairing textarea {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  word-break: break-all;
+  resize: vertical;
+}
+
+/* ---------- 本机发现的模型 ---------- */
+.pairing-found {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pairing-found-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  background: var(--bg-panel);
+}
+
+.pairing-found-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.pairing-found-label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.pairing-found-count {
+  font-size: 11px;
+  color: var(--local);
+  font-family: var(--mono);
+}
+
+.pairing-found-models {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  line-height: 1.55;
+  word-break: break-all;
+}

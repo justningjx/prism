@@ -400,7 +400,7 @@ export function App() {
         {view === "settings" && (
           <div className="messages" style={{ display: "block", overflowY: "auto" }}>
             <div style={{ maxWidth: 720, margin: "0 auto", padding: 20 }}>
-              <SettingsPanel settings={settings} onChange={updateSettings} onTest={testProvider} />
+              <SettingsPanel platform={host?.platform ?? "web"} discoverModels={host?.discoverModels} settings={settings} onChange={updateSettings} onTest={testProvider} />
             </div>
           </div>
         )}
@@ -437,7 +437,7 @@ export function App() {
               }}
             />
           ) : (
-            <SettingsPanel settings={settings} onChange={updateSettings} onTest={testProvider} />
+            <SettingsPanel platform={host?.platform ?? "web"} discoverModels={host?.discoverModels} settings={settings} onChange={updateSettings} onTest={testProvider} />
           )}
         </div>
       </aside>

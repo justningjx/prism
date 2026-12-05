@@ -1,0 +1,26 @@
+[
+  {
+    "pkg": "capacitor-android",
+    "classpath": "com.getcapacitor.plugin.CapacitorHttp"
+  },
+  {
+    "pkg": "capacitor-android",
+    "classpath": "com.getcapacitor.plugin.CapacitorCookies"
+  },
+  {
+    "pkg": "capacitor-android",
+    "classpath": "com.getcapacitor.plugin.WebView"
+  },
+  {
+    "pkg": "capacitor-keyboard",
+    "classpath": "com.capacitorjs.plugins.keyboard.KeyboardPlugin"
+  },
+  {
+    "pkg": "capacitor-preferences",
+    "classpath": "com.capacitorjs.plugins.preferences.PreferencesPlugin"
+  },
+  {
+    "pkg": "capacitor-status-bar",
+    "classpath": "com.capacitorjs.plugins.statusbar.StatusBarPlugin"
+  }
+]

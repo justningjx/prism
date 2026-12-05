@@ -6,15 +6,22 @@ import {
   type PrismSettings,
 } from "@prism/core";
 import { listProviders, type ProviderDefinition } from "@prism/core";
+import { PairingPanel } from "./PairingPanel";
+import type { DiscoveredSource } from "../host";
 
 interface Props {
   settings: PrismSettings;
   onChange: (next: PrismSettings) => void;
   onTest: (providerId: string, apiKey: string, baseUrl: string) => Promise<string>;
+  /** 当前平台 —— 跨端共享面板按平台显示「导出」或「导入」。 */
+  platform?: "desktop" | "android" | "harmony" | "web";
+  /** 扫描本机 AI 助手的能力 —— 只有桌面端有。 */
+  discoverModels?: () => Promise<DiscoveredSource[]>;
 }
 
-const TABS: Array<{ key: "keys" | "general"; label: string }> = [
+const TABS: Array<{ key: "keys" | "general" | "pairing"; label: string }> = [
   { key: "keys", label: "API 密钥" },
+  { key: "pairing", label: "跨端共享" },
   { key: "general", label: "通用" },
 ];
 
@@ -24,8 +31,8 @@ const TABS: Array<{ key: "keys" | "general"; label: string }> = [
  * 密钥只存在本地（桌面端加密后写文件，移动端写偏好存储），
  * 不会同步到任何服务器 —— Prism 没有账号系统。
  */
-export function SettingsPanel({ settings, onChange, onTest }: Props) {
-  const [tab, setTab] = useState<"keys" | "general">("keys");
+export function SettingsPanel({ settings, onChange, onTest, platform = "web", discoverModels }: Props) {
+  const [tab, setTab] = useState<"keys" | "general" | "pairing">("keys");
   const [drafts, setDrafts] = useState<Record<string, { apiKey: string; baseUrl: string }>>({});
   const [status, setStatus] = useState<Record<string, string>>({});
   const [testing, setTesting] = useState<string | null>(null);
@@ -171,6 +178,8 @@ export function SettingsPanel({ settings, onChange, onTest }: Props) {
             );
           })}
         </>
+      ) : tab === "pairing" ? (
+        <PairingPanel settings={settings} onChange={onChange} platform={platform} discoverModels={discoverModels} />
       ) : (
         <>
           <div className="field">
