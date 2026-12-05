@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
   ChatClient,
   detectLocalServices,
@@ -124,6 +124,65 @@ export function App() {
       cancelled = true;
     };
   }, [host, envCache]);
+
+  /**
+   * 自动选一个能用的模型。
+   *
+   * 没有这一步的话，用户配好了密钥还要自己去下拉框里挑 —— 而默认的
+   * openai/gpt-4o 很可能根本没配，一打开就是「未配置密钥」。
+   *
+   * 优先级：
+   *   1. 已配置且有密钥的 provider（按注册表顺序，本地的排前面）
+   *   2. 环境变量里有密钥的 provider
+   *   3. 都没有就保持原样
+   */
+  const autoSelected = useRef(false);
+  useEffect(() => {
+    if (autoSelected.current) return;
+    const all = listProviders();
+
+    // 已经手选过的就别覆盖
+    const hasUsable =
+      settings.credentials.some((c) => c.enabled && c.apiKey) ||
+      all.some(
+        (p) =>
+          p.env.some((n) => envCache.get(n)) &&
+          settings.credentials.find((c) => c.providerId === p.id)?.enabled !== false,
+      );
+    if (!hasUsable) return;
+
+    // 找第一个可用的：优先有密钥的凭据，其次环境变量
+    const byCredential = settings.credentials.find((c) => c.enabled && c.apiKey);
+    let chosen: { providerId: string; model: string } | undefined;
+
+    if (byCredential) {
+      const p = all.find((x) => x.id === byCredential.providerId);
+      if (p) {
+        const m =
+          p.models.find((mm) => mm.id === byCredential.extraModels?.[0]) ??
+          p.models[0];
+        if (m) chosen = { providerId: p.id, model: m.id };
+      }
+    }
+
+    if (!chosen) {
+      for (const p of all) {
+        const hasEnv = p.env.some((n) => envCache.get(n));
+        if (!hasEnv) continue;
+        const m = p.models[0];
+        if (m) {
+          chosen = { providerId: p.id, model: m.id };
+          break;
+        }
+      }
+    }
+
+    if (chosen) {
+      autoSelected.current = true;
+      setProviderId(chosen.providerId);
+      setModel(chosen.model);
+    }
+  }, [settings.credentials, envCache]);
 
   /** 某个 provider 在环境变量里是否已经有密钥。 */
   const providerEnvValue = useCallback(
