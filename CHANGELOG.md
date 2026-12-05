@@ -5,6 +5,13 @@
 ## [Unreleased]
 ### 新增
 
+- **扫描到的模型自动归位到对应厂商**：以前发现的所有云端模型都归到「自定义」，
+  用户看到的是匿名入口，还得自己填端点；现在按端点识别 ——
+  腾讯云订阅端点归到内嵌的 Token Plan，DeepSeek / OpenAI / Kimi 等各自归位。
+  所以在 WorkBuddy 里配好的 Token Plan 模型，扫描后直接就能用，密钥也一并带过来。
+- **自动选择可用模型**：配好密钥后不用再自己去下拉框里挑，默认的 openai/gpt-4o
+  往往根本没配，一打开就是「未配置密钥」。
+
 - **内嵌腾讯云 Token Plan 通道**：WorkBuddy 用的就是这套订阅。棱镜现在内置了它 ——
   端点 `https://tokenhub.tencentmaas.com/plan/v3`，OpenAI 兼容，22 个模型
   （混元 Hy4 / GLM-5.4 / Kimi K3 / DeepSeek V4 / MiniMax M3 …）。

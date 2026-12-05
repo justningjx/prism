@@ -164,19 +164,44 @@ export function isLocalModel(m: DiscoveredModel): boolean {
 }
 
 /**
+ * 把端点识别成对应的 provider id。
+ *
+ * 关键场景：WorkBuddy 的 models.json 里常配着腾讯云 Token Plan 的模型
+ * （端点是 tokenhub.tencentmaas.com/plan/v3）。发现时如果一律归到
+ * "custom"，用户看到的就是一个匿名入口，还得自己填端点与密钥；
+ * 而棱镜已经内嵌了 Token Plan —— 认出端点就能直接归位，
+ * 密钥也一并带过去，装完即用。
+ */
+export function providerIdForBaseUrl(baseUrl: string | undefined): string {
+  if (!baseUrl) return "custom";
+  const u = baseUrl.toLowerCase();
+  // 订阅端点优先于按量计费端点 —— /plan/v3 才是 Token Plan
+  if (u.includes("tokenhub.tencentmaas.com/plan")) return "tencent-token-plan";
+  if (u.includes("tokenhub.tencentmaas.com")) return "tencent-tokenhub";
+  if (u.includes("tokenhub-intl.tencentcloudmaas.com/plan")) return "tencent-token-plan";
+  if (u.includes("api.deepseek.com")) return "deepseek";
+  if (u.includes("api.openai.com")) return "openai";
+  if (u.includes("api.anthropic.com")) return "anthropic";
+  if (u.includes("openrouter.ai")) return "openrouter";
+  if (u.includes("bigmodel.cn")) return "zhipuai";
+  if (u.includes("dashscope.aliyuncs.com")) return "alibaba-cn";
+  if (u.includes("moonshot.cn")) return "moonshotai-cn";
+  if (u.includes("api.moonshot.cn")) return "moonshotai-cn";
+  return "custom";
+}
+
+/**
  * 把发现的模型转成棱镜的凭据条目。
  *
  * 复用注册表里已有的 provider id，而不是新造 ——
- * 新造的 id 在模型选择器里根本看不到（选择器只认注册表里的条目）：
- *   - 本地推理 → ollama（它支持自定义 baseUrl 与 extraModels）
- *   - 云端自定义端点 → custom（同样是 OpenAI 兼容的自定义端点）
+ * 新造的 id 在模型选择器里根本看不到（选择器只认注册表里的条目）。
  *
  * 多个模型可能指向不同端点 —— 这时按端点分组，
  * 每个端点一条凭据，靠 extraModels 里的模型 id 区分。
  */
 export function toCredentials(models: DiscoveredModel[]): ProviderCredential[] {
   // 按 baseUrl 分组：同一个端点的模型合并成一条
-  const groups = new Map<string, { local: boolean; ids: string[]; apiKey?: string }>();
+  const groups = new Map<string, { local: boolean; ids: string[]; apiKey?: string; baseUrl?: string }>();
 
   for (const m of models) {
     const local = isLocalModel(m);
@@ -188,20 +213,25 @@ export function toCredentials(models: DiscoveredModel[]): ProviderCredential[] {
       g.ids.push(m.id);
       if (!g.apiKey && !local && m.apiKey) g.apiKey = m.apiKey;
     } else {
-      groups.set(key, { local, ids: [m.id], apiKey: !local ? m.apiKey : undefined });
+      groups.set(key, {
+        local,
+        ids: [m.id],
+        apiKey: !local ? m.apiKey : undefined,
+        baseUrl,
+      });
     }
   }
 
   const out: ProviderCredential[] = [];
-  for (const [key, g] of groups) {
-    const providerId = g.local ? "ollama" : "custom";
-    const baseUrl = key.split("|")[1] || undefined;
+  for (const g of groups.values()) {
+    // 本地推理统一归 ollama —— 它支持自定义 baseUrl 与 extraModels
+    const providerId = g.local ? "ollama" : providerIdForBaseUrl(g.baseUrl);
     const cred: ProviderCredential = {
       providerId,
       enabled: true,
       extraModels: g.ids,
     };
-    if (baseUrl) cred.baseUrl = baseUrl;
+    if (g.baseUrl) cred.baseUrl = g.baseUrl;
     if (g.apiKey) cred.apiKey = g.apiKey;
     out.push(cred);
   }

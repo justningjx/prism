@@ -6,6 +6,7 @@ import {
   toCredentials,
   isLocalModel,
   mergeDiscovered,
+  providerIdForBaseUrl,
 } from "./discovery";
 import { mergeSettings } from "./config";
 
@@ -87,7 +88,8 @@ test("本地模型不需要密钥，云端模型带密钥", () => {
   );
   const creds = toCredentials(models);
   const local = creds.find((c) => c.providerId === "ollama");
-  const cloud = creds.find((c) => c.providerId === "custom");
+  // api.openai.com 的端点会归到注册表里的 openai provider，而不是匿名 custom
+  const cloud = creds.find((c) => c.providerId === "openai");
   assert.equal(local?.apiKey, undefined, "本地模型不该带密钥");
   assert.equal(cloud?.apiKey, "sk-keep");
   assert.deepEqual(local?.extraModels, ["local"]);
@@ -145,4 +147,52 @@ test("合并发现结果时累加模型列表", () => {
 test("没有发现任何东西时设置不变", () => {
   const current = mergeSettings({ credentials: [] });
   assert.equal(mergeDiscovered(current, []), current);
+});
+
+/* ---------- 端点识别与自动归位 ---------- */
+
+test("腾讯云订阅端点归到内嵌的 Token Plan provider", () => {
+  assert.equal(
+    providerIdForBaseUrl("https://tokenhub.tencentmaas.com/plan/v3"),
+    "tencent-token-plan",
+  );
+  // 订阅端点优先于按量计费端点
+  assert.equal(
+    providerIdForBaseUrl("https://tokenhub.tencentmaas.com/v1"),
+    "tencent-tokenhub",
+  );
+  assert.equal(
+    providerIdForBaseUrl("https://tokenhub-intl.tencentcloudmaas.com/plan/v3"),
+    "tencent-token-plan",
+  );
+});
+
+test("常见云厂商端点各自归位", () => {
+  assert.equal(providerIdForBaseUrl("https://api.deepseek.com/v1"), "deepseek");
+  assert.equal(providerIdForBaseUrl("https://api.openai.com/v1"), "openai");
+  assert.equal(providerIdForBaseUrl("https://openrouter.ai/api/v1"), "openrouter");
+  assert.equal(providerIdForBaseUrl("https://open.bigmodel.cn/api/paas/v4"), "zhipuai");
+  assert.equal(providerIdForBaseUrl(undefined), "custom");
+});
+
+test("WorkBuddy 里配的 Token Plan 模型被直接归位并带上密钥", () => {
+  // 模拟：用户的 WorkBuddy models.json 里配了 Token Plan
+  const models = parseModelsConfig(
+    JSON.stringify([
+      {
+        id: "hy4-flash",
+        name: "Hy4 flash",
+        vendor: "Tencent",
+        url: "https://tokenhub.tencentmaas.com/plan/v3/chat/completions",
+        apiKey: "sk-user-token-plan",
+      },
+    ]),
+    "~/.codebuddy/models.json",
+  );
+  const creds = toCredentials(models);
+  assert.equal(creds.length, 1);
+  assert.equal(creds[0].providerId, "tencent-token-plan");
+  assert.equal(creds[0].apiKey, "sk-user-token-plan");
+  assert.equal(creds[0].baseUrl, "https://tokenhub.tencentmaas.com/plan/v3");
+  assert.deepEqual(creds[0].extraModels, ["hy4-flash"]);
 });
