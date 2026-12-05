@@ -143,17 +143,23 @@
 
 ## 下载
 
-四端安装包都在 [Releases](https://github.com/justningjx/prism/releases)：
+五端安装包都在 [Releases](https://github.com/justningjx/prism/releases)，
+官网首页每个平台、每个架构都是直链，点一下直接下载：
 
 | 平台 | 文件名 | 安装 |
 |---|---|---|
-| Windows | `Prism-0.1.0-Windows-x64.exe` | 双击安装（NSIS） |
-| macOS | `Prism-0.1.0-macOS-arm64.dmg`（或 x64） | 拖入「应用程序」 |
-| Android | `Prism-0.1.0-Android.apk` | 直接安装 |
-| HarmonyOS | `Prism-0.1.0-HarmonyOS.hap` | `hdc install`（未签名，需开发者模式） |
+| Windows | `Prism-<版本>-Windows-x64.exe` | 双击安装（NSIS） |
+| macOS | `Prism-<版本>-macOS-arm64.dmg` / `-x64.dmg` | 拖入「应用程序」 |
+| Linux | `Prism-<版本>-Linux-x86_64.AppImage` / `-arm64.AppImage` | 加执行权限后直接运行 |
+| Linux | `Prism-<版本>-Linux-amd64.deb` / `-arm64.deb` | `sudo dpkg -i` |
+| Android | `Prism-<版本>-Android.apk` | 直接安装 |
+| HarmonyOS | `Prism-<版本>-HarmonyOS.hap` | `hdc install`（未签名，需开发者模式） |
 
 > macOS 未做公证，首次打开若提示「无法验证开发者」，
 > 在「系统设置 → 隐私与安全性」中点「仍要打开」即可。
+>
+> Linux 的 AppImage 免安装：`chmod +x Prism-*.AppImage` 后双击即可。
+> x64 架构的产物文件名是 `x86_64`（electron-builder 的命名习惯）。
 
 ## 快速开始
 

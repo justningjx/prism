@@ -511,6 +511,14 @@ jobs:
             echo "::error::没有收集到任何产物，终止发布"
             exit 1
           fi
+      - name: 清理该 tag 已有的资产
+        # softprops/action-gh-release 对已存在的 tag 是「追加」而不是「替换」，
+        # 而 publish 用了 if: always() —— 上一次失败的发布也会留下资产。
+        # 不清掉就会出现新 Release 里混着旧版本的文件。
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: node scripts/clean-release-assets.mjs ${{ github.event.inputs.tag || github.ref_name }}
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
         env:
