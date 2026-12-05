@@ -43,6 +43,28 @@ jobs:
           node scripts/generate-website-models.mjs
           node scripts/sync-website.mjs
 
+      - name: 注入最新版本号
+        # 官网显示的版本号改成构建期注入，不依赖浏览器运行时调 GitHub API ——
+        # 否则 API 限流或响应慢的时候，用户看到的是写死的旧版本号。
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/justningjx/prism/releases?per_page=10" \
+            | python3 -c "
+          import json, sys
+          rels = [r for r in json.load(sys.stdin) if not r['draft'] and not r['prerelease']]
+          rels.sort(key=lambda r: r['published_at'], reverse=True)
+          print(rels[0]['tag_name'] if rels else '')
+          " 2>/dev/null || true)
+          if [ -z "$VERSION" ]; then
+            echo "::warning::未能读取最新 Release 版本号，保持占位值"
+          else
+            node scripts/inject-version.mjs "$VERSION"
+          fi
+          # 确认最终产物里的版本号
+          grep -o 'data-version>[^<]*' docs/index.html | head -1
+
       - name: 配置 Pages
         uses: actions/configure-pages@v5
 
