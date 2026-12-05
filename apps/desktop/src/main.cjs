@@ -37,6 +37,9 @@ const ENV_ALLOWLIST = new Set([
   "MINIMAX_API_KEY", "STEPFUN_API_KEY", "SENSENOVA_API_KEY", "MODELSCOPE_API_KEY",
   "SILICONFLOW_API_KEY", "TENCENT_TOKENHUB_KEY", "TENCENT_CODE_KEY", "AIHUBMIX_API_KEY",
   "SCNET_TOKEN_KEY", "CUSTOM_API_KEY",
+  // 腾讯云 Token Plan —— WorkBuddy 用的就是这套订阅通道。
+  // 也接受不带前缀的写法，方便照着控制台的名字填。
+  "TENCENT_TOKEN_PLAN_KEY", "TENCENT_TOKENPLAN_KEY", "TOKEN_PLAN_API_KEY",
 ]);
 
 /** Prism 数据目录：~/.prism */

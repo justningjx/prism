@@ -339,6 +339,14 @@ export const ALL_PROVIDERS = [
     "free": "trial"
   },
   {
+    "id": "tencent-token-plan",
+    "name": "\\u817e\\u8baf\\u4e91 Token Plan",
+    "region": "cn",
+    "note": "WorkBuddy \\u8ba2\\u9605 \\u00b7 \\u6df7\\u5143/GLM/Kimi/DeepSeek",
+    "models": 22,
+    "auth": "required"
+  },
+  {
     "id": "aihubmix",
     "name": "AIHubMix \\u805a\\u5408",
     "region": "cn",
@@ -456,6 +464,7 @@ export const CN_PROVIDERS = [
     ["SiliconFlow \u56fd\u9645\u7ad9", "\u56fd\u4ea7\u6a21\u578b\u805a\u5408", ""],
     ["\u817e\u8baf\u4e91 MaaS \u6df7\u5143", "Hunyuan / MiMo", ""],
     ["\u817e\u8baf\u4e91 CodeBuddy", "\u4ee3\u7801\u6a21\u578b", "有免费模型"],
+    ["\u817e\u8baf\u4e91 Token Plan", "WorkBuddy \u8ba2\u9605 \u00b7 \u6df7\u5143/GLM/Kimi/DeepSeek", ""],
     ["AIHubMix \u805a\u5408", "\u4e00\u952e\u805a\u5408\u56fd\u5185\u5916", "有免费模型"],
     ["\u56fd\u5bb6\u8d85\u7b97\u4e92\u8054\u7f51 SCnet", "\u56fd\u4ea7\u7b97\u529b", "有免费模型"],
 ];
@@ -471,9 +480,9 @@ export const LOCAL_PROVIDERS = [
 ];
 
 export const STATS = {
-  providers: 48,
-  models: 1771,
+  providers: 49,
+  models: 1793,
   global: 24,
-  cn: 18,
+  cn: 19,
   local: 6,
 };

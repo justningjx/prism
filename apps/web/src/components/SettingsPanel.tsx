@@ -17,6 +17,8 @@ interface Props {
   platform?: "desktop" | "android" | "harmony" | "web";
   /** 扫描本机 AI 助手的能力 —— 只有桌面端有。 */
   discoverModels?: () => Promise<DiscoveredSource[]>;
+  /** 查某个厂商在环境变量里是否已有密钥（桌面端可用）。 */
+  envValue?: (providerId: string) => string | undefined;
 }
 
 const TABS: Array<{ key: "keys" | "general" | "pairing"; label: string }> = [
@@ -31,7 +33,7 @@ const TABS: Array<{ key: "keys" | "general" | "pairing"; label: string }> = [
  * 密钥只存在本地（桌面端加密后写文件，移动端写偏好存储），
  * 不会同步到任何服务器 —— Prism 没有账号系统。
  */
-export function SettingsPanel({ settings, onChange, onTest, platform = "web", discoverModels }: Props) {
+export function SettingsPanel({ settings, onChange, onTest, platform = "web", discoverModels, envValue }: Props) {
   const [tab, setTab] = useState<"keys" | "general" | "pairing">("keys");
   const [drafts, setDrafts] = useState<Record<string, { apiKey: string; baseUrl: string }>>({});
   const [status, setStatus] = useState<Record<string, string>>({});
@@ -144,6 +146,34 @@ export function SettingsPanel({ settings, onChange, onTest, platform = "web", di
                           setDrafts((s) => ({ ...s, [p.id]: { ...d, apiKey: e.target.value } }))
                         }
                       />
+                      {p.docsUrl && (
+                        <a
+                          className="provider-doc-link"
+                          href={p.docsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          在这里获取 API Key →
+                        </a>
+                      )}
+                      {envValue?.(p.id) && !d.apiKey && (
+                        <div className="provider-env-hint">
+                          <span>检测到环境变量里已有密钥</span>
+                          <button
+                            className="btn tiny"
+                            onClick={() => {
+                              const v = envValue(p.id);
+                              if (!v) return;
+                              setDrafts((s) => ({
+                                ...s,
+                                [p.id]: { ...d, apiKey: v },
+                              }));
+                            }}
+                          >
+                            一键采用
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                   <div className="field">

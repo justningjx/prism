@@ -8,6 +8,7 @@ import {
   listProvidersByRegion,
   resolveBaseUrl,
   resolveDialect,
+  suggestEnvVars,
 } from "./providers";
 
 test("provider 注册表覆盖海外、国产与本地三类厂商", () => {
@@ -109,4 +110,45 @@ test("本地厂商端点指向本机", () => {
 test("provider id 唯一", () => {
   const ids = listProviders().map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+/* ---------- 腾讯云 Token Plan（WorkBuddy 订阅通道） ---------- */
+
+test("Token Plan 已内嵌注册且指向正确的订阅端点", () => {
+  const p = getProvider("tencent-token-plan");
+  assert.ok(p, "应当注册 tencent-token-plan");
+  assert.equal(p.baseUrl, "https://tokenhub.tencentmaas.com/plan/v3");
+  assert.equal(p.dialect, "openai");
+  assert.equal(p.auth, "required");
+  assert.ok(p.docsUrl, "应当给出取密钥的指引链接");
+});
+
+test("Token Plan 覆盖 WorkBuddy 支持的模型", () => {
+  const p = getProvider("tencent-token-plan")!;
+  const ids = p.models.map((m) => m.id);
+  // 这几个是 WorkBuddy 文档里列出的内置模型系列
+  for (const id of ["hy4", "hy3", "glm-5.4", "kimi-k3"]) {
+    assert.ok(ids.includes(id), `应当包含 ${id}`);
+  }
+  // 模型 id 必须全小写 —— 文档明确要求
+  for (const id of ids) {
+    assert.equal(id, id.toLowerCase(), `模型 id 应当全小写：${id}`);
+  }
+});
+
+test("Token Plan 与按量计费的 MaaS 端点不混淆", () => {
+  const plan = getProvider("tencent-token-plan")!;
+  const maas = getProvider("tencent-tokenhub")!;
+  assert.notEqual(plan.baseUrl, maas.baseUrl);
+  // 订阅走 /plan/v3，按量走 /v1 —— 混用会算错钱
+  assert.ok(plan.baseUrl.includes("/plan/v3"));
+});
+
+test("Token Plan 的环境变量名被登记，桌面端可自动读取", () => {
+  const names = suggestEnvVars("tencent-token-plan");
+  assert.ok(names.length > 0, "应当登记至少一个环境变量名");
+  assert.ok(
+    names.some((n) => n.includes("TOKEN_PLAN")),
+    `环境变量名应当包含 TOKEN_PLAN：${names.join(", ")}`,
+  );
 });

@@ -69,6 +69,13 @@ CURATED = {
     "siliconflow":      ("cn", "SiliconFlow 国际站", None, ["SILICONFLOW_API_KEY"], "国产模型聚合"),
     "tencent-tokenhub": ("cn", "腾讯云 MaaS 混元", None, ["TENCENT_TOKENHUB_KEY"], "Hunyuan / MiMo"),
     "tencent-coding-plan": ("cn", "腾讯云 CodeBuddy", None, ["TENCENT_CODE_KEY"], "代码模型"),
+    # 腾讯云 Token Plan —— WorkBuddy 用的就是这套套餐。
+    #
+    # 与 MaaS 按量计费（/v1）的区别：Token Plan 是订阅制，走 /plan/v3。
+    # 官方明确支持 Claude Code / Cursor / Cline 等工具共享套餐额度，
+    # 所以作为 AI 客户端接入是套餐允许的用法。
+    "tencent-token-plan": ("cn", "腾讯云 Token Plan", "https://tokenhub.tencentmaas.com/plan/v3",
+                           ["TENCENT_TOKEN_PLAN_KEY"], "WorkBuddy 订阅 · 混元/GLM/Kimi/DeepSeek"),
     "aihubmix":         ("cn", "AIHubMix 聚合", None, ["AIHUBMIX_API_KEY"], "一键聚合国内外"),
     "scnet-token-plan": ("cn", "国家超算互联网 SCnet", None, ["SCNET_TOKEN_KEY"], "国产算力"),
 
@@ -111,6 +118,23 @@ AUTH_OPTIONAL = {
 }
 
 
+# 各厂商的 API Key 获取指引 —— 界面在密钥输入框旁直接给链接，
+# 用户不用自己去搜文档。
+DOCS_URLS = {
+    "tencent-token-plan": "https://cloud.tencent.com.cn/document/product/1301/130060",
+    "tencent-tokenhub": "https://cloud.tencent.com.cn/document/product/1729/104753",
+    "tencent-coding-plan": "https://cloud.tencent.com.cn/document/product/1301/130119",
+    "deepseek": "https://platform.deepseek.com/api_keys",
+    "moonshotai-cn": "https://platform.moonshot.cn/console/api-keys",
+    "alibaba-cn": "https://bailian.console.aliyun.com/",
+    "zhipuai": "https://open.bigmodel.cn/usercenter/apikeys",
+    "volcengine": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+    "openai": "https://platform.openai.com/api-keys",
+    "anthropic": "https://console.anthropic.com/settings/keys",
+    "google": "https://aistudio.google.com/app/apikey",
+}
+
+
 def fetch_models_dev(cache_path, refresh=False):
     """读取模型数据快照。
 
@@ -144,6 +168,18 @@ def main():
                     ("qwen-max", "Qwen Max"), ("glm-4-plus", "GLM-4 Plus")],
         "custom": [("gpt-4o", "GPT-4o"), ("gpt-4o-mini", "GPT-4o mini"),
                    ("deepseek-chat", "DeepSeek Chat"), ("qwen-max", "Qwen Max")],
+        # Token Plan 覆盖的模型 —— 端点与模型 ID 都与普通 MaaS 不同，
+        # 模型 ID 要全小写（文档明确要求）。
+        "tencent-token-plan": [
+            ("hy4", "混元 Hy4"),
+            ("hy3", "混元 Hy3"),
+            ("glm-5", "GLM-5"),
+            ("glm-5-flash", "GLM-5 Flash"),
+            ("kimi-k3", "Kimi K3"),
+            ("minimax-m3", "MiniMax M3"),
+            ("deepseek-v4-pro", "DeepSeek V4 Pro"),
+            ("deepseek-v4-flash", "DeepSeek V4 Flash"),
+        ],
     }
 
     entries = []
@@ -214,6 +250,8 @@ def main():
         }
         if free:
             entry["free"] = free
+        if pid in DOCS_URLS:
+            entry["docsUrl"] = DOCS_URLS[pid]
         entries.append(entry)
 
     # 生成 TS
@@ -236,6 +274,8 @@ def main():
         lines.append(f"    auth: {json.dumps(e['auth'])},")
         if e.get("free"):
             lines.append(f"    free: {json.dumps(e['free'])},")
+        if e.get("docsUrl"):
+            lines.append(f"    docsUrl: {json.dumps(e['docsUrl'])},")
         lines.append("    models: [")
         for m in e["models"]:
             lines.append(

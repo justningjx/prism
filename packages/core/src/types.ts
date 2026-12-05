@@ -54,6 +54,12 @@ export interface ProviderDefinition {
    * - `trial`：云厂商赠送额度，需要注册拿密钥，有额度上限
    */
   free?: "local" | "trial";
+  /**
+   * 获取 API Key 的指引链接。
+   *
+   * 界面在输入框旁显示它 —— 用户不用自己去搜文档。
+   */
+  docsUrl?: string;
   models: ModelInfo[];
 }
 

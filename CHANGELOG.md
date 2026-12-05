@@ -3,6 +3,16 @@
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [Unreleased]
+### 新增
+
+- **内嵌腾讯云 Token Plan 通道**：WorkBuddy 用的就是这套订阅。棱镜现在内置了它 ——
+  端点 `https://tokenhub.tencentmaas.com/plan/v3`，OpenAI 兼容，22 个模型
+  （混元 Hy4 / GLM-5.4 / Kimi K3 / DeepSeek V4 / MiniMax M3 …）。
+  首启引导页把它放在第 0 位并标为「推荐」，设置面板里直接给出取密钥的链接，
+  密钥输入框旁还会提示环境变量里是否已有密钥并支持一键采用。
+  注意订阅走 `/plan/v3`、按量计费走 `/v1`，两者不能混用。
+- **provider 卡片新增「获取 API Key」链接**：不用再自己去搜文档。
+
 
 ### 修复
 

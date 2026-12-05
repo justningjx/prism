@@ -13,6 +13,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "GPT / o-series",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://platform.openai.com/api-keys",
     models: [
       { id: "chatgpt-image-latest", name: "chatgpt-image-latest", vision: true },
       { id: "gpt-4.1", name: "GPT-4.1", vision: true },
@@ -71,6 +72,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "Claude",
     dialect: "anthropic",
     auth: "required",
+    docsUrl: "https://console.anthropic.com/settings/keys",
     models: [
       { id: "claude-fable-5", name: "Claude Fable 5", vision: true, reasoning: true },
       { id: "claude-fable-5-1", name: "Claude Fable 5.1", vision: true, reasoning: true },
@@ -100,6 +102,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     dialect: "gemini",
     auth: "required",
     free: "trial",
+    docsUrl: "https://aistudio.google.com/app/apikey",
     models: [
       { id: "deep-research-max-preview-04-2026", name: "Deep Research Max Preview (Apr-21-2026)", vision: true, reasoning: true },
       { id: "deep-research-preview-04-2026", name: "Deep Research Preview (Apr-21-2026)", vision: true, reasoning: true },
@@ -1559,6 +1562,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "\u6df1\u5ea6\u6c42\u7d22",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://platform.deepseek.com/api_keys",
     models: [
       { id: "deepseek-flash", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
       { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", vision: true, reasoning: true },
@@ -1576,6 +1580,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     dialect: "openai",
     auth: "required",
     free: "trial",
+    docsUrl: "https://open.bigmodel.cn/usercenter/apikeys",
     models: [
       { id: "glm-4.5", name: "GLM-4.5", reasoning: true },
       { id: "glm-4.5-air", name: "GLM-4.5-Air", reasoning: true },
@@ -1639,6 +1644,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "Kimi K2/K3",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://platform.moonshot.cn/console/api-keys",
     models: [
       { id: "kimi-k2.6", name: "Kimi K2.6", vision: true, reasoning: true },
       { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", vision: true, reasoning: true },
@@ -1675,6 +1681,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "Qwen \u7cfb\u5217",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://bailian.console.aliyun.com/",
     models: [
       { id: "MiniMax-M2.5", name: "MiniMax-M2.5", reasoning: true },
       { id: "MiniMax/MiniMax-M2.1", name: "MiniMax-M2.1", reasoning: true },
@@ -1804,6 +1811,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "Doubao \u7cfb\u5217",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
     models: [
       { id: "deepseek-v4-1-flash-260910", name: "DeepSeek V4.1 Flash", vision: true, reasoning: true },
       { id: "deepseek-v4-1-flash-261017", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
@@ -2034,6 +2042,7 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     note: "Hunyuan / MiMo",
     dialect: "openai",
     auth: "required",
+    docsUrl: "https://cloud.tencent.com.cn/document/product/1729/104753",
     models: [
       { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", reasoning: true },
       { id: "deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", reasoning: true },
@@ -2073,8 +2082,44 @@ export const GENERATED_PROVIDERS: ProviderDefinition[] = [
     dialect: "openai",
     auth: "required",
     free: "trial",
+    docsUrl: "https://cloud.tencent.com.cn/document/product/1301/130119",
     models: [
       { id: "tc-code-latest", name: "Auto" },
+    ],
+  },
+  {
+    id: "tencent-token-plan",
+    name: "\u817e\u8baf\u4e91 Token Plan",
+    region: "cn",
+    baseUrl: "https://tokenhub.tencentmaas.com/plan/v3",
+    env: ["TENCENT_TOKEN_PLAN_KEY"],
+    note: "WorkBuddy \u8ba2\u9605 \u00b7 \u6df7\u5143/GLM/Kimi/DeepSeek",
+    dialect: "openai",
+    auth: "required",
+    docsUrl: "https://cloud.tencent.com.cn/document/product/1301/130060",
+    models: [
+      { id: "deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", reasoning: true },
+      { id: "deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
+      { id: "deepseek/deepseek-flash", name: "DeepSeek V4.1 Flash 1017", vision: true, reasoning: true },
+      { id: "deepseek/deepseek-v4-pro", name: "DeepSeek V4 Pro 0813", reasoning: true },
+      { id: "glm-5-2", name: "GLM-5.2", reasoning: true },
+      { id: "glm-5-3", name: "GLM-5.3", reasoning: true },
+      { id: "glm-5.2", name: "GLM-5.2", reasoning: true },
+      { id: "glm-5.3", name: "GLM-5.3", reasoning: true },
+      { id: "glm-5.3-flash", name: "GLM-5.3-Flash", vision: true, reasoning: true },
+      { id: "glm-5.4", name: "GLM-5.4", reasoning: true },
+      { id: "hy3", name: "Hy3", reasoning: true },
+      { id: "hy3-202608", name: "Hy3 (202608)", reasoning: true },
+      { id: "hy4", name: "Hy4", vision: true, reasoning: true },
+      { id: "hy4-flash", name: "Hy4 flash", vision: true, reasoning: true },
+      { id: "hy4-preview", name: "Hy4 preview", reasoning: true },
+      { id: "kimi-k2.7-code", name: "Kimi K2.7 Code", vision: true, reasoning: true },
+      { id: "kimi-k3", name: "Kimi K3", vision: true, reasoning: true },
+      { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", vision: true, reasoning: true },
+      { id: "mimo-v2.6-flash", name: "MiMo-V2.6-Flash", vision: true, reasoning: true },
+      { id: "minimax-m-3-0", name: "MiniMax-M3", vision: true, reasoning: true },
+      { id: "minimax-m3", name: "MiniMax-M3", vision: true, reasoning: true },
+      { id: "minimax-m3.1-flash", name: "MiniMax-M3.1-Flash", vision: true, reasoning: true },
     ],
   },
   {

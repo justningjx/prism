@@ -88,6 +88,48 @@ export function Onboarding({ host, configuredCount, onPick, onSkip }: Props) {
           从完全免费的本地推理，到有免费额度的云厂商。
         </p>
 
+        {/* 第零层：已经在用 WorkBuddy —— 订阅已经付过了，最该先用这条 */}
+        <section className="ob-section ob-section-first">
+          <h2 className="ob-section-title">
+            <span className="ob-step">0</span>
+            已经在用 WorkBuddy？
+            <span className="ob-tag">订阅直接复用</span>
+          </h2>
+          <p className="ob-hint">
+            WorkBuddy 的订阅走的是腾讯云 Token Plan，一套额度能同时用混元、GLM、Kimi、
+            DeepSeek 等 20 多个模型。棱镜已经内嵌这个通道 —— 填一次密钥就能跑，
+            不用再单独买一份。
+          </p>
+          <div className="ob-cards">
+            <div className="ob-card ob-card-featured">
+              <div className="ob-card-head">
+                <span className="ob-card-name">腾讯云 Token Plan</span>
+                <span className="ob-badge ready">推荐</span>
+              </div>
+              <div className="ob-card-meta">tokenhub.tencentmaas.com/plan/v3</div>
+              <div className="ob-card-meta">
+                22 个模型 · 混元 Hy4 / GLM-5.4 / Kimi K3 / DeepSeek V4 / MiniMax M3
+              </div>
+              <div className="ob-card-actions">
+                <button
+                  className="btn primary"
+                  onClick={() => onPick("tencent-token-plan")}
+                >
+                  用这个通道
+                </button>
+                <a
+                  className="ob-doc-link"
+                  href="https://cloud.tencent.com.cn/document/product/1301/130060"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  怎么拿密钥？
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* 第一层：本机已跑着的推理服务 */}
         <section className="ob-section">
           <h2 className="ob-section-title">
